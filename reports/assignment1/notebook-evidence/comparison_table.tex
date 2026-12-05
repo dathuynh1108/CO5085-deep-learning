@@ -1,14 +1,12 @@
-\begin{tabular}{lrrr}
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
 \toprule
-Cấu hình & Validation (\%) & Test (\%) & Macro-F1 \\
-\midrule
-ResNet18 Scratch & 64{,}25 $\pm$ 0{,}18 & 64{,}53 $\pm$ 0{,}36 & 0{,}6441 $\pm$ 0{,}0032 \\
-ResNet18 Head-only & 62{,}06 $\pm$ 0{,}12 & 60{,}89 $\pm$ 0{,}06 & 0{,}6076 $\pm$ 0{,}0008 \\
-ResNet18 Partial & 74{,}04 $\pm$ 0{,}15 & 73{,}91 $\pm$ 0{,}18 & 0{,}7388 $\pm$ 0{,}0017 \\
-ResNet18 Full & 78{,}87 $\pm$ 0{,}19 & 78{,}93 $\pm$ 0{,}10 & 0{,}7891 $\pm$ 0{,}0011 \\
-Swin-T Scratch & 2{,}26 $\pm$ 1{,}49 & 2{,}19 $\pm$ 1{,}35 & 0{,}0067 $\pm$ 0{,}0075 \\
-Swin-T Head-only & 72{,}37 $\pm$ 0{,}11 & 71{,}75 $\pm$ 0{,}05 & 0{,}7161 $\pm$ 0{,}0007 \\
-Swin-T Partial & 78{,}69 $\pm$ 0{,}06 & 78{,}34 $\pm$ 0{,}26 & 0{,}7826 $\pm$ 0{,}0026 \\
-Swin-T Full & 86{,}98 $\pm$ 0{,}11 & 86{,}54 $\pm$ 0{,}24 & 0{,}8653 $\pm$ 0{,}0025 \\
+Cấu hình & Val acc. (\%) & Test acc. (\%) & Test macro-F1 & Epoch chọn \\ \midrule
+ResNet18 · từ đầu & 66,30 & 71,90 & 0,7182 & 25 \\
+ResNet18 · chỉ học head & 58,18 & 62,67 & 0,6227 & 12 \\
+ResNet18 · một phần & 73,41 & 78,29 & 0,7829 & 11 \\
+ResNet18 · toàn phần & 76,83 & 81,56 & 0,8153 & 23 \\
+Swin-T · chỉ học head & 73,87 & 78,28 & 0,7818 & 12 \\
+Swin-T · một phần & 81,37 & 85,63 & 0,8559 & 12 \\
+Swin-T · toàn phần & 85,28 & 89,58 & 0,8956 & 12 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}

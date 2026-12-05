@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Báo cáo bài tập · CO5085</title>
-  <meta name="description" content="Notebook và báo cáo CO5085 của Huỳnh Thành Đạt về phân loại ảnh trên Fashion-MNIST và CIFAR-100, cùng nghiên cứu phân đoạn ảnh trên CamVid.">
+  <meta name="description" content="Notebook và báo cáo CO5085 của Huỳnh Thành Đạt về phân loại ảnh trên Fashion-MNIST và Food-101, cùng nghiên cứu phân đoạn ảnh trên CamVid.">
   <meta name="theme-color" content="#263e35">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -31,7 +31,7 @@
       <div>
         <p class="eyebrow">HUỲNH THÀNH ĐẠT / 2570161</p>
         <h1 id="hero-heading">Báo cáo bài tập CO5085</h1>
-        <p class="hero-copy">E1–E3 nghiên cứu các cách biểu diễn ảnh cho bài toán phân loại Fashion-MNIST. A1 so sánh ResNet18 và Swin-T trên CIFAR-100 ở các mức fine-tuning khác nhau. A2 khảo sát giám sát phân đoạn theo biên trên CamVid bằng PIDNet-S.</p>
+        <p class="hero-copy">E1–E3 nghiên cứu các cách biểu diễn ảnh cho bài toán phân loại Fashion-MNIST. A1 so sánh ResNet18 và Swin-T trên Food-101 ở các mức fine-tuning khác nhau. A2 khảo sát giám sát phân đoạn theo biên trên CamVid bằng PIDNet-S.</p>
         <p class="hero-course">Học sâu và ứng dụng trong thị giác máy tính<br>Học kỳ 261 · Trường Đại học Bách khoa, ĐHQG-HCM</p>
         <div class="hero-actions">
           <a class="button" href="#exercises">Notebook E1–E3 <span aria-hidden="true">↓</span></a>
@@ -59,7 +59,7 @@
     </section>
     <div class="meta-strip">
       <div><span class="mono">Bài tập</span><strong>E1–E3 · Fashion-MNIST</strong></div>
-      <div><span class="mono">Bài tập lớn</span><strong>A1 · CIFAR-100<br>A2 · CamVid</strong></div>
+      <div><span class="mono">Bài tập lớn</span><strong>A1 · Food-101<br>A2 · CamVid</strong></div>
       <div><span class="mono">Giảng viên</span><strong>Lê Thành Sách · Nguyễn Quốc Minh</strong></div>
     </div>
 
@@ -107,18 +107,18 @@
     <div class="container feature-layout">
       <div>
         <span class="section-label"><span>03</span> Bài tập lớn A1</span>
-        <h2>So sánh ResNet18 và Swin-T trên CIFAR-100</h2>
-        <p>Mỗi kiến trúc được đánh giá ở bốn chế độ: huấn luyện từ đầu, chỉ cập nhật bộ phân loại cuối, partial fine-tuning và full fine-tuning mô hình.</p>
-        <p class="feature-copy">Thí nghiệm sử dụng đủ 100 lớp, với 45.000 ảnh train, 5.000 ảnh validation và 10.000 ảnh test. Mỗi cấu hình được chạy ba lần, mỗi lần 20 epoch.</p>
+        <h2>So sánh ResNet18 và Swin-T trên Food-101</h2>
+        <p>Hai kiến trúc được so sánh theo ba mức đóng băng trọng số ImageNet. ResNet18 còn có bản khởi tạo ngẫu nhiên để đo ảnh hưởng của pretraining dưới cùng lịch huấn luyện.</p>
+        <p class="feature-copy">Nguồn Food-101 gồm 101.000 ảnh và 101 lớp. Sau xử lý ảnh trùng ở tập phát triển, thí nghiệm chia train và validation nội bộ. Tập test chính thức giữ đủ 25.250 ảnh.</p>
         <a class="button" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A1.ipynb">Notebook A1 <span aria-hidden="true">↗</span></a>
         <div class="small-links">
           <a class="text-link" href="a1.html">Thiết lập và kết quả A1 <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div>
-        <span class="mono">Swin-T full fine-tuning</span>
+        <span class="mono"><!--A1_FEATURE_MODEL--><!--/A1_FEATURE_MODEL--></span>
         <p class="feature-stat"><!--A1_FEATURE--><!--/A1_FEATURE--></p>
-        <p class="feature-caption">Độ chính xác trung bình trên tập test<br><!--A1_FEATURE_SD--><!--/A1_FEATURE_SD--></p>
+        <p class="feature-caption">Độ chính xác trên tập test của cấu hình có accuracy validation cao nhất</p>
         <p><!--A1_FINDING--><!--/A1_FINDING--></p>
         <p class="status-note"><!--A1_STATUS-->Số lượt thực nghiệm A1 được tổng hợp từ kết quả đã lưu.<!--/A1_STATUS--></p>
       </div>
@@ -150,7 +150,7 @@
     </div>
     <div class="report-list resource-list">
       <a class="resource-link" href="reports/exercises.pdf"><div><span class="resource-title">Báo cáo E1–E3</span><p>Phân loại ảnh trên Fashion-MNIST · PDF</p></div><span aria-hidden="true">↗</span></a>
-      <a class="resource-link" href="reports/assignment1.pdf"><div><span class="resource-title">Báo cáo bài tập lớn A1</span><p>ResNet18 và Swin-T trên CIFAR-100 · PDF</p></div><span aria-hidden="true">↗</span></a>
+      <a class="resource-link" href="reports/assignment1.pdf"><div><span class="resource-title">Báo cáo bài tập lớn A1</span><p>ResNet18 và Swin-T trên Food-101 · PDF</p></div><span aria-hidden="true">↗</span></a>
       <a class="resource-link" href="reports/assignment2.pdf"><div><span class="resource-title">Báo cáo bài tập lớn A2</span><p>PIDNet và phân đoạn trên CamVid · PDF</p></div><span aria-hidden="true">↗</span></a>
       <a class="resource-link" href="a2-media/demo.mp4"><div><span class="resource-title">Video minh họa A2</span><p>Suy luận PIDNet-S trên video đường phố · MP4</p></div><span aria-hidden="true">↗</span></a>
       <a class="resource-link" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/AI_USE_REPORT.md"><div><span class="resource-title">Báo cáo sử dụng AI</span><p>AI_USE_REPORT.md</p></div><span aria-hidden="true">↗</span></a>

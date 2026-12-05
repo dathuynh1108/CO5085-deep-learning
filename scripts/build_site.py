@@ -21,14 +21,13 @@ def accuracy_text(mean, sd):
 
 
 A1_NAMES = {
-    'resnet18_scratch': 'ResNet18 — scratch',
-    'resnet18_head': 'ResNet18 — head-only',
-    'resnet18_partial': 'ResNet18 — partial fine-tuning',
-    'resnet18_full': 'ResNet18 — full fine-tuning',
-    'swin_t_scratch': 'Swin-T — scratch',
-    'swin_t_head': 'Swin-T — head-only',
-    'swin_t_partial': 'Swin-T — partial fine-tuning',
-    'swin_t_full': 'Swin-T — full fine-tuning',
+    'resnet18_scratch': 'ResNet18 · từ đầu',
+    'resnet18_head': 'ResNet18 · chỉ học head',
+    'resnet18_partial': 'ResNet18 · fine-tuning một phần',
+    'resnet18_full': 'ResNet18 · fine-tuning toàn phần',
+    'swin_t_head': 'Swin-T · chỉ học head',
+    'swin_t_partial': 'Swin-T · fine-tuning một phần',
+    'swin_t_full': 'Swin-T · fine-tuning toàn phần',
 }
 
 
@@ -43,14 +42,46 @@ def result_markup(exercises):
     return ''.join(rows)
 
 
-def a1_table_rows(assignment):
-    a1 = []
-    for row in assignment['groups']:
-        mean, sd = row['test_accuracy']['mean'], row['test_accuracy']['sd']
-        value = accuracy_text(mean, sd)
-        f1 = row['test_macro_f1']['mean']
-        a1.append(f'<tr><th scope="row">{html.escape(A1_NAMES[row["experiment"]])}</th><td>{value}</td><td>{"—" if f1 is None else f"{f1:.4f}"}</td></tr>')
-    return ''.join(a1)
+def a1_markup(assignment):
+    rows = assignment['groups']
+    if assignment['dataset'] != 'ethz/food101' or sorted(row['experiment'] for row in rows) != sorted(A1_NAMES):
+        raise ValueError('A1 requires all seven Food-101 configurations.')
+    if any(row['seed'] != assignment['seed'] or row['test_images'] != 25250 for row in rows):
+        raise ValueError('A1 requires complete Food-101 test results for the recorded seed.')
+
+    def display_number(value, digits=2):
+        return f'{value:.{digits}f}'.replace('.', ',')
+
+    values_by_model = {row['experiment']: row for row in rows}
+    rendered = []
+    for row in rows:
+        values = [f"{display_number(100 * row['val_accuracy'])}%", f"{display_number(100 * row['test_accuracy'])}%",
+                  display_number(row['test_macro_f1'], 4), display_number(row['n_trainable'] / 1e6),
+                  display_number(row['train_seconds'] / 60)]
+        rendered.append(f'<tr><th scope="row">{html.escape(A1_NAMES[row["experiment"]])}</th>'
+                        + ''.join(f'<td>{value}</td>' for value in values) + '</tr>')
+    scratch = values_by_model['resnet18_scratch']
+    pretrained = values_by_model['resnet18_full']
+    feature = values_by_model[assignment['validation_selected']]
+    finding = (f"Dưới cùng lịch {scratch['epochs']} epoch, accuracy test đạt "
+               f"{display_number(100 * scratch['test_accuracy'])}% với ResNet18 khởi tạo ngẫu nhiên và "
+               f"{display_number(100 * pretrained['test_accuracy'])}% với ResNet18 khởi tạo ImageNet.")
+    pair = assignment['top_confusion']
+    errors = (f"Với {A1_NAMES[feature['experiment']]}, hướng nhầm lẫn thường gặp nhất là "
+              f"{pair['target']} thành {pair['prediction']} ({pair['count']} ảnh).")
+    count = len(rows)
+    return [
+        ('A1_STATUS', f'{count} lượt huấn luyện · {count} lượt đánh giá trên tập test'),
+        ('A1_RESULTS', ''.join(rendered)),
+        ('A1_TRAIN_COUNT', f"{assignment['split']['train']:,}".replace(',', '.')),
+        ('A1_VAL_COUNT', f"{assignment['split']['validation']:,}".replace(',', '.')),
+        ('A1_FINDING', html.escape(finding)),
+        ('A1_ERRORS', html.escape(errors)),
+        ('A1_FEATURE_MODEL', html.escape(A1_NAMES[feature['experiment']])),
+        ('A1_FEATURE', display_number(100 * feature['test_accuracy']) + '<small>%</small>'),
+        ('A1_PROTOCOL', html.escape(assignment['protocol'])),
+        ('A1_TRANSFORMS', html.escape(assignment['transforms'])),
+    ]
 
 
 def a2_markup(report):
@@ -105,25 +136,12 @@ def a2_markup(report):
             ('A2_COMPARISON', ''.join(comparison_rows))]
 
 
-def measured_copy(exercises, assignment, followup):
+def exercise_finding(exercises):
     exercise_values = {row['id']: row for row in exercises}
-    ex_finding = 'Độ chính xác trung bình trên tập test: ' + '; '.join(
+    finding = 'Độ chính xác trung bình trên tập test: ' + '; '.join(
         f'{name} {accuracy_text(exercise_values[key]["test_accuracy_mean"], exercise_values[key]["test_accuracy_std"])}'
         for key, name in [('e1_cnn', 'CNN'), ('e1_mlp', 'MLP'), ('e3_gru_rows', 'GRU đọc hàng')]) + '.'
-    groups = {row['experiment']: row for row in assignment['groups']}
-    swin = groups['swin_t_full']['test_accuracy']
-    resnet = groups['resnet18_full']['test_accuracy']
-    finding = (f'Trong lịch 20 epoch, Swin-T full fine-tuning đạt {accuracy_text(swin["mean"], swin["sd"])}, '
-               f'còn ResNet18 ở cùng chế độ đạt {accuracy_text(resnet["mean"], resnet["sd"])}.')
-    followup_groups = {row['experiment']: row for row in followup['groups']}
-    scratch = followup_groups['swin_t_scratch']['test_accuracy']
-    full = followup_groups['swin_t_full']['test_accuracy']
-    followup_finding = (f'Trong lịch 40 epoch, Swin-T khởi tạo ngẫu nhiên đạt {accuracy_text(scratch["mean"], scratch["sd"])}; '
-                        f'bản khởi tạo ImageNet đạt {accuracy_text(full["mean"], full["sd"])}.')
-    return [('EX_FINDING', html.escape(ex_finding)), ('A1_FINDING', html.escape(finding)),
-            ('A1_FOLLOWUP_FINDING', html.escape(followup_finding)),
-            ('A1_FEATURE', f'{100 * swin["mean"]:.2f}'.replace('.', ',') + '<small>%</small>'),
-            ('A1_FEATURE_SD', f'Độ lệch chuẩn: {100 * swin["sd"]:.2f} điểm phần trăm'.replace('.', ','))]
+    return ('EX_FINDING', html.escape(finding))
 
 
 def build_site(output: Path) -> Path:
@@ -137,21 +155,12 @@ def build_site(output: Path) -> Path:
     a2 = ROOT / 'reports/assignment2'
     summaries = json.loads((ex / 'notebook-evidence/summary.json').read_text())
     assignment = json.loads((a1 / 'notebook-evidence/summary.json').read_text())
-    followup = json.loads((a1 / 'swin-followup/summary.json').read_text())
-    if not all(group['train_seeds'] == group['test_seeds'] == [42, 43, 44]
-               for group in followup['groups']) or len(followup['groups']) != 2:
-        raise ValueError('A1 requires all six held-out Swin-T follow-up evaluations.')
     count = sum(row['n_train_runs'] for row in summaries)
     tested = sum(row['n_test_runs'] for row in summaries)
     status = ('Báo cáo chưa có kết quả thực nghiệm.' if not count else
               f'Đã tổng hợp {count} lượt huấn luyện và {tested} lượt đánh giá trên tập test Fashion-MNIST.')
-    groups = assignment['groups'] + followup['groups']
-    a1_trained = sum(len(group['train_seeds']) for group in groups)
-    a1_tested = sum(len(group['test_seeds']) for group in groups)
-    a1_status = f'{a1_trained} lượt huấn luyện · {a1_tested} lượt đánh giá trên tập test'
-    replacements = [('STATUS', html.escape(status)), ('A1_STATUS', html.escape(a1_status)),
-                    ('RESULTS', result_markup(summaries)), ('A1_RESULTS', a1_table_rows(assignment)),
-                    ('A1_FOLLOWUP', a1_table_rows(followup))] + measured_copy(summaries, assignment, followup) + a2_markup(a2)
+    replacements = [('STATUS', html.escape(status)), ('RESULTS', result_markup(summaries)),
+                    exercise_finding(summaries)] + a1_markup(assignment) + a2_markup(a2)
     for name in ['index.html', 'a1.html', 'a2.html']:
         source = (ROOT / 'site' / name).read_text()
         for token, value in replacements:
@@ -164,7 +173,7 @@ def build_site(output: Path) -> Path:
         shutil.copy2(directory / name, output / 'reports' / name)
     a1_media = output / 'a1-media'
     a1_media.mkdir(exist_ok=True)
-    for name in ('class_counts.png', 'augmentation_examples.png'):
+    for name in ('class_counts.png', 'training_samples.png', 'image_sizes.png', 'augmentation_examples.png', 'confusion_focus.png'):
         shutil.copy2(a1 / 'notebook-evidence/figures' / name, a1_media / name)
     media = output / 'a2-media'
     media.mkdir(exist_ok=True)
@@ -173,7 +182,7 @@ def build_site(output: Path) -> Path:
     shutil.copy2(a2 / 'demo.mp4', media / 'demo.mp4')
     (output / 'results.json').write_text(json.dumps(summaries, ensure_ascii=False, indent=2) + '\n')
     shutil.copy2(a1 / 'notebook-evidence/summary.json', output / 'a1-results.json')
-    shutil.copy2(a1 / 'swin-followup/summary.json', output / 'a1-swin-followup.json')
+    (output / 'a1-swin-followup.json').unlink(missing_ok=True)
     for name in ('results.csv', 'summary.csv', 'paper_comparison.csv'):
         shutil.copy2(a2 / 'notebook-evidence' / name, output / ('a2-' + name))
     (output / '.nojekyll').touch()

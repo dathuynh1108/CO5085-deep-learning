@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A1 · So sánh CNN và Transformer · CO5085</title>
-  <meta name="description" content="Thiết lập và kết quả thực nghiệm ResNet18 và Swin-T trên CIFAR-100: dữ liệu, bốn chế độ huấn luyện, độ chính xác và macro-F1.">
+  <meta name="description" content="So sánh ResNet18 và Swin-T trên Food-101 theo cách khởi tạo, mức đóng băng và chi phí huấn luyện.">
   <meta name="theme-color" content="#263e35">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -30,10 +30,10 @@
   <section class="detail-hero">
     <div>
       <span class="tag elective">Bài tập lớn A1</span>
-      <h1>So sánh CNN và Transformer trên CIFAR-100</h1>
+      <h1>So sánh CNN và Transformer trên Food-101</h1>
       <p>Khảo sát ảnh hưởng của pretraining và chế độ fine-tuning đến kết quả phân loại ảnh của ResNet18 và Swin-T.</p>
     </div>
-    <div class="detail-meta"><span class="mono">Phạm vi thực nghiệm</span><strong>8 cấu hình và đối chứng khởi tạo Swin-T</strong><p><!--A1_STATUS-->Mỗi cấu hình dùng ba seed.<!--/A1_STATUS--></p></div>
+    <div class="detail-meta"><span class="mono">Phạm vi thực nghiệm</span><strong>ResNet18 và Swin-T trên 101 lớp</strong><p><!--A1_STATUS-->Huấn luyện và đánh giá trên Food-101.<!--/A1_STATUS--></p></div>
   </section>
   <div class="detail-layout">
     <aside class="detail-aside" aria-label="Mục lục trang A1">
@@ -46,58 +46,58 @@
     <div class="detail-content">
       <section class="detail-section" id="data">
         <h2>Dữ liệu và tiền xử lý</h2>
-        <p>CIFAR-100 gồm 60.000 ảnh màu thuộc 100 lớp. Từ 50.000 ảnh train chính thức, tách phân tầng 5.000 ảnh làm tập validation. Tập test chính thức gồm 10.000 ảnh được giữ nguyên.</p>
+        <p>Food-101 gồm 101.000 ảnh RGB thuộc 101 lớp món ăn. Sau đối chiếu ảnh trùng, split train được chia phân tầng thành train và validation nội bộ. Split mang tên <code>validation</code> trên Hugging Face là tập test chính thức của Food-101 và được giữ nguyên.</p>
         <div class="specs">
-          <div class="spec"><strong>45.000</strong><span>ảnh train</span></div>
-          <div class="spec"><strong>5.000</strong><span>ảnh validation</span></div>
-          <div class="spec"><strong>10.000</strong><span>ảnh test</span></div>
+          <div class="spec"><strong><!--A1_TRAIN_COUNT--><!--/A1_TRAIN_COUNT--></strong><span>ảnh train</span></div>
+          <div class="spec"><strong><!--A1_VAL_COUNT--><!--/A1_VAL_COUNT--></strong><span>ảnh validation nội bộ</span></div>
+          <div class="spec"><strong>25.250</strong><span>ảnh test</span></div>
         </div>
         <figure class="data-figure">
-          <img src="a1-media/class_counts.png" alt="Số ảnh theo lớp trong tập train và validation CIFAR-100" loading="lazy">
-          <figcaption>Mỗi lớp có 450 ảnh train và 50 ảnh validation sau khi chia tập với seed 2026.</figcaption>
+          <img src="a1-media/class_counts.png" alt="Số ảnh theo lớp của Food-101 sau khi tách validation nội bộ" loading="lazy">
+          <figcaption>Tập test chính thức có 250 ảnh mỗi lớp. Ảnh trùng với test bị loại ở phía train. Trong train, mỗi nhóm ảnh trùng cùng nhãn giữ một ảnh và nhóm xung đột nhãn bị loại.</figcaption>
         </figure>
-        <p>Ảnh gốc có kích thước 32×32 và được nội suy lên 96×96. Phép nội suy thay đổi kích thước đầu vào nhưng không bổ sung chi tiết ảnh, nên độ phân giải gốc vẫn là một giới hạn của thí nghiệm.</p>
-        <p>Tập train sử dụng random crop với padding và random horizontal flip trước khi đổi kích thước. Tập validation và tập test chỉ được đổi kích thước. Tất cả ảnh được chuẩn hóa bằng trung bình và độ lệch chuẩn ImageNet.</p>
         <figure class="data-figure">
-          <img src="a1-media/augmentation_examples.png" alt="Ảnh train CIFAR-100 gốc và sau random crop, horizontal flip, resize" loading="lazy">
-          <figcaption>Ảnh train trước và sau augmentation ở seed 42. Random crop và horizontal flip thay đổi khung nhìn; đầu vào sau resize có kích thước 96×96.</figcaption>
+          <img src="a1-media/training_samples.png" alt="Ảnh các món ăn có nhãn từ tập train" loading="lazy">
+          <figcaption>Ảnh Food-101 minh họa sự khác nhau về góc chụp, kích thước và cách bày món.</figcaption>
         </figure>
-        <p class="source-note">Nguồn dữ liệu: <a class="text-link" href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-100, University of Toronto <span aria-hidden="true">↗</span></a>.</p>
+        <figure class="data-figure">
+          <img src="a1-media/image_sizes.png" alt="Phân bố kích thước và tỷ lệ khung hình của ảnh train" loading="lazy">
+          <figcaption>Kích thước ảnh gốc và tỷ lệ chiều rộng trên chiều cao của tập train trước khi đổi kích thước.</figcaption>
+        </figure>
+        <p><!--A1_TRANSFORMS--><!--/A1_TRANSFORMS--></p>
+        <figure class="data-figure">
+          <img src="a1-media/augmentation_examples.png" alt="Ảnh Food-101 trước và sau biến đổi dùng khi huấn luyện" loading="lazy">
+          <figcaption>Cùng mẫu trước và sau biến đổi không gian của tập train. Hình dùng ảnh RGB trước chuẩn hóa.</figcaption>
+        </figure>
+        <p>Hugging Face ghi license là <em>unknown</em>. Bản quyền ảnh thuộc về từng chủ ảnh trên Foodspotting theo thỏa thuận của Food-101. <a class="text-link" href="https://huggingface.co/datasets/ethz/food101">Food-101 trên Hugging Face</a> · <a class="text-link" href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/">Bộ dữ liệu gốc của ETH Zurich</a></p>
       </section>
 
       <section class="detail-section" id="protocol">
         <h2>Thiết lập thực nghiệm</h2>
-        <p>Với mỗi kiến trúc, một cấu hình được huấn luyện từ đầu và ba cấu hình sử dụng trọng số pretrained IMAGENET1K_V1. Ba chế độ fine-tuning lần lượt cập nhật bộ phân loại cuối, khối cuối cùng với bộ phân loại, hoặc toàn bộ tham số.</p>
+        <p>Cả hai kiến trúc dùng ba chế độ khởi tạo ImageNet. Chế độ chỉ học head đóng băng toàn bộ backbone. Chế độ một phần cập nhật khối cuối cùng với head, còn fine-tuning toàn phần cập nhật mọi tham số. ResNet18 có thêm bản khởi tạo ngẫu nhiên chạy dưới cùng lịch với bản fine-tuning toàn phần để đối chứng trực tiếp.</p>
         <div class="protocol-grid">
-          <div><strong>20 epoch mỗi lượt</strong><p>Seed huấn luyện: 42, 43 và 44. Seed chia dữ liệu: 2026.</p></div>
-          <div><strong>AdamW và lịch học cosine</strong><p>Kích thước batch 128; tính toán BF16 trên GPU RTX 5090.</p></div>
-          <div><strong>Chọn checkpoint bằng tập validation</strong><p>Ưu tiên độ chính xác cao nhất; nếu bằng nhau, chọn cross-entropy thấp hơn.</p></div>
-          <div><strong>Đánh giá trên tập test</strong><p>Thực hiện sau khi cố định cấu hình và chọn checkpoint; không dùng kết quả trên tập test để điều chỉnh siêu tham số.</p></div>
+          <div><strong>Lịch huấn luyện</strong><p><!--A1_PROTOCOL--><!--/A1_PROTOCOL--></p></div>
+          <div><strong>Chọn checkpoint trên validation nội bộ</strong><p>Ưu tiên độ chính xác cao nhất. Khi đồng hạng, chọn cross-entropy thấp hơn.</p></div>
+          <div><strong>Đánh giá trên tập test chính thức</strong><p>Dùng checkpoint đã chọn sau khi hoàn thành huấn luyện của tất cả cấu hình.</p></div>
         </div>
       </section>
 
       <section class="detail-section" id="results">
-        <h2>Kết quả và nhận xét</h2>
-        <p>Bảng trình bày trung bình ± độ lệch chuẩn qua ba giá trị seed. Độ chính xác tính theo phần trăm; macro-F1 tính trên thang 0–1.</p>
+        <h2>Kết quả và phân tích lỗi</h2>
+        <p>Accuracy được tính theo phần trăm, macro-F1 theo thang 0–1. Chi phí huấn luyện gồm tải batch và cập nhật trọng số.</p>
         <div class="table-wrap">
           <table>
-            <caption>Kết quả phân loại CIFAR-100 trên tập test</caption>
-            <thead><tr><th scope="col">Mô hình và chế độ huấn luyện</th><th scope="col">Độ chính xác</th><th scope="col">Macro-F1</th></tr></thead>
+            <caption>Kết quả trên Food-101 theo kiến trúc và chế độ huấn luyện</caption>
+            <thead><tr><th scope="col">Cấu hình</th><th scope="col">Val accuracy</th><th scope="col">Test accuracy</th><th scope="col">Test macro-F1</th><th scope="col">Tham số học (triệu)</th><th scope="col">Train (phút)</th></tr></thead>
             <tbody><!--A1_RESULTS--><!--/A1_RESULTS--></tbody>
           </table>
         </div>
         <p><!--A1_FINDING--><!--/A1_FINDING--></p>
-
-        <h3>Đối chứng khởi tạo Swin-T trong lịch 40 epoch</h3>
-        <p>Hai cấu hình cập nhật toàn bộ mô hình, với cùng split, tốc độ học, năm epoch làm nóng và lịch giảm cosine. Khác biệt giữa hai bản nằm ở cách khởi tạo bộ trích xuất đặc trưng.</p>
-        <div class="table-wrap">
-          <table>
-            <caption>Độ chính xác và macro-F1 trên tập test, qua ba seed</caption>
-            <thead><tr><th scope="col">Chế độ</th><th scope="col">Độ chính xác</th><th scope="col">Macro-F1</th></tr></thead>
-            <tbody><!--A1_FOLLOWUP--><!--/A1_FOLLOWUP--></tbody>
-          </table>
-        </div>
-        <p><!--A1_FOLLOWUP_FINDING--><!--/A1_FOLLOWUP_FINDING--></p>
+        <p><!--A1_ERRORS--><!--/A1_ERRORS--></p>
+        <figure class="data-figure">
+          <img src="a1-media/confusion_focus.png" alt="Ma trận nhầm lẫn của các lớp món ăn thường bị nhầm" loading="lazy">
+          <figcaption>Ma trận con cho các lớp xuất hiện trong những cặp nhầm lẫn phổ biến của mô hình được chọn theo validation.</figcaption>
+        </figure>
       </section>
 
       <section class="detail-section" id="files">

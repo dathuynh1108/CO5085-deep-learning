@@ -18,5 +18,5 @@ Bảng và hình trong báo cáo được tổng hợp từ các lượt thực 
 
 - [Đề bài CO5085](assignments/)
 - [Tài liệu PyTorch](https://docs.pytorch.org/docs/stable/) và [mô hình torchvision](https://docs.pytorch.org/vision/stable/models.html)
-- [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) và [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html)
+- [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) và [Food-101](https://huggingface.co/datasets/ethz/food101)
 - [PIDNet, IEEE/CVF CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.01871) và [CamVid](https://mi.eng.cam.ac.uk/research/projects/VideoRec/CamVid/)
