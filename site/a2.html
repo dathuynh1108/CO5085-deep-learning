@@ -94,7 +94,7 @@
         <p><!--A2_FINDING--><!--/A2_FINDING--></p>
         <figure class="a2-figure">
           <img src="a2-media/examples.png" alt="Ảnh CamVid, ground truth và dự đoán của bản đủ loss và bản bỏ BAS-Loss" loading="lazy">
-          <figcaption>Các ví dụ cố định trên tập test; hai biến thể A2 sử dụng checkpoint seed 42.</figcaption>
+          <figcaption>Mỗi hàng là một ảnh trong tập test CamVid. Từ trái sang phải là ảnh gốc, ground truth, dự đoán của PIDNet-S đủ loss (FULL) và dự đoán khi bỏ BAS-Loss (NO_BAS). Cả hai mô hình dùng seed 42.</figcaption>
         </figure>
         <h3>Đối chiếu với bài báo và checkpoint tác giả</h3>
         <div class="table-wrap"><table>
@@ -120,7 +120,7 @@
           <a class="text-link" href="a2-media/demo.mp4">Video minh họa <span aria-hidden="true">↗</span></a>
         </div>
         <video class="a2-video" controls preload="metadata" aria-label="Inference PIDNet-S trên video gốc CamVid 0005VD" src="a2-media/demo.mp4"></video>
-        <p class="figure-note">Video gốc CamVid 0005VD dài khoảng 29 giây, gồm 869 frame ở 29,97 FPS. Bên trái là ảnh đầu vào, bên phải là segmentation overlay của PIDNet-S đủ loss, seed 42. Độ trễ từ ảnh đến mask trung bình là 19,39 ms (51,56 FPS); toàn bộ quá trình xử lý và ghi video đạt 21,45 FPS trên RTX 5090.</p>
+        <p class="figure-note">Video CamVid 0005VD gồm 869 frame ở 29,97 FPS. Bên trái là ảnh gốc, bên phải là dự đoán của PIDNet-S đủ loss (seed 42) phủ lên ảnh. Trên RTX 5090, thời gian trung bình từ khi nhận ảnh đến khi có mask là 5,67 ms. Khi tính cả đọc và ghi video, tốc độ xử lý đạt 63,77 FPS.</p>
       </section>
     </div>
   </div>

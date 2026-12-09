@@ -3,16 +3,16 @@
 **Học viên** Huỳnh Thành Đạt · 2570161
 **Học phần** CO5085 · Học kỳ 261
 
-AI được sử dụng trong quá trình tìm hiểu phương pháp, phát triển quy trình thực nghiệm và nội dung báo cáo, notebook. Phạm vi hỗ trợ gồm tích hợp API của PyTorch, torchvision, rà soát cách cài đặt, phân tích kết quả và trình bày công thức.
+AI được sử dụng trong quá trình tìm hiểu phương pháp, phát triển quy trình thực nghiệm và nội dung báo cáo, notebook. Phạm vi hỗ trợ gồm tra cứu API của PyTorch và torchvision, rà soát mã, chỉnh sửa tên biến và cách chia khối lệnh trong notebook, đối chiếu kết quả và trình bày công thức.
 
 | Phần | Nội dung có hỗ trợ |
 | --- | --- |
 | E1–E3 | Tìm hiểu API mô hình và tối ưu trong PyTorch; rà soát attention tự viết, biểu diễn ảnh thành chuỗi và cách diễn giải kết quả so sánh. |
-| A1 | Tìm hiểu API trọng số pretrained, đóng băng tầng và lịch tốc độ học; hỗ trợ thiết kế đối chứng và phân tích kết quả ResNet18, Swin-T. |
-| A2 | Tham khảo PIDNet và dữ liệu CamVid; hỗ trợ tích hợp mã nguồn của tác giả, thiết kế đối chứng BAS-Loss và phân tích kết quả segmentation. |
+| A1 | Hỗ trợ chuẩn bị và chia tập Food-101, tra cứu API trọng số pretrained, thiết kế các cấu hình fine-tuning và phân tích kết quả ResNet18, Swin-T. |
+| A2 | Hỗ trợ tích hợp PIDNet-S từ mã nguồn của tác giả, thiết kế đối chứng BAS-Loss và chạy thử phần inference trên video CamVid. |
 | Trình bày | Hỗ trợ cú pháp LaTeX và kiểm tra cách trình bày công thức toán học trong báo cáo, notebook; hỗ trợ xây dựng landing page nhanh chóng. |
 
-Bảng và hình trong báo cáo được tổng hợp từ các lượt thực nghiệm có lưu cấu hình, lịch sử và output notebook. Nguồn dữ liệu và các kết quả công bố của PIDNet được dẫn riêng trong báo cáo.
+AI cũng hỗ trợ thực thi notebook trên GPU và đối chiếu bảng, hình trong báo cáo và trên landing page với output của các lượt chạy. Báo cáo A2 dẫn riêng nguồn dữ liệu CamVid và kết quả công bố của PIDNet.
 
 ## Tài liệu đối chiếu
 

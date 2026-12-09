@@ -24,7 +24,7 @@ Bài báo & PIDNet của Xu, Xiong và Bhattacharyya, IEEE/CVF CVPR 2023 \cite{p
 Mô hình & PIDNet-S đầy đủ ba nhánh P/I/D, Pag, PAPPM và Light-Bag.\\
 Đối chứng & PIDNet-S đủ loss và PIDNet-S bỏ BAS-Loss; giữ nguyên kiến trúc và giám sát biên.\\
 Thiết lập & 367 ảnh train, 101 validation, 233 test; ba seed, 200 epoch; khởi tạo Cityscapes.\\
-Kết quả & Bản đủ loss đạt $79{,}03\pm0{,}44$\% mIoU, hơn bản bỏ BAS-Loss $0{,}66\pm0{,}13$ điểm phần trăm.\\
+Kết quả & PIDNet-S đủ loss đạt $79{,}02\pm0{,}48$\% mIoU trên tập test. Khi so theo từng cặp seed, BAS-Loss cải thiện mIoU trung bình $0{,}47\pm0{,}34$ điểm phần trăm.\\
 }
 
 \CourseContents
@@ -133,19 +133,19 @@ Với lớp $c$, $TP_c$ là số pixel dự đoán đúng; $FP_c$ là số pixel
 
 \chapter{Kết quả thực nghiệm}
 \section{Kết quả tổng hợp và từng lượt chạy}
-Trên 233 ảnh test, PIDNet-S đủ loss đạt $79{,}03\pm0{,}44$\% mIoU, còn PIDNet-S bỏ BAS-Loss đạt $78{,}38\pm0{,}47$\%. Macro-Dice tương ứng là $87{,}29\pm0{,}32$\% và $86{,}75\pm0{,}41$\%. Các giá trị sau dấu $\pm$ là độ lệch chuẩn mẫu qua ba seed.
+PIDNet-S đủ loss đạt $79{,}02\pm0{,}48$\% mIoU trên test. Bản bỏ BAS-Loss đạt $78{,}55\pm0{,}69$\%. Macro-Dice tương ứng là $87{,}28\pm0{,}34$\% và $86{,}88\pm0{,}56$\%. Các giá trị sau dấu ± là độ lệch chuẩn mẫu qua ba seed.
 
 \input{notebook-evidence/tables/summary.tex}
 \input{notebook-evidence/tables/runs.tex}
 
-Bản đủ loss có mIoU cao hơn ở cả ba cặp seed, lần lượt 0,80; 0,63 và 0,54 điểm phần trăm. Chênh lệch ghép theo seed là $0{,}66\pm0{,}13$ điểm phần trăm (Bảng~\ref{tab:a2-paired}). Thời gian train trung bình tăng từ 26,19 lên 26,60 phút mỗi lượt khi thêm BAS-Loss; thời gian tổng của một lượt vào khoảng 30--31 phút.
+Ở cùng seed, mô hình có BAS-Loss đạt mIoU cao hơn trong cả ba lần chạy. Mức tăng trung bình là $0{,}47\pm0{,}34$ điểm phần trăm. Bảng~\ref{tab:a2-paired} trình bày từng cặp. Thời gian train trung bình của bản đủ loss và bản bỏ BAS-Loss lần lượt là 27,49 và 26,93 phút mỗi lượt.
 
 \input{notebook-evidence/tables/paired.tex}
 
 \section{Loss train, mIoU validation và lựa chọn checkpoint}
-Với các seed 42, 43 và 44, bản đủ loss chọn lần lượt epoch 21, 19 và 77; bản bỏ BAS-Loss chọn epoch 30, 42 và 75. Các mốc này đều được quyết định bằng mIoU validation trong lịch 200 epoch. Test chỉ được đánh giá sau khi sáu lượt train và việc chọn checkpoint hoàn tất.
+Với các seed 42, 43 và 44, bản đủ loss chọn lần lượt các epoch 21, 19, 77. Bản bỏ BAS-Loss chọn các epoch 30, 42, 69. Các mốc này đều được quyết định bằng mIoU validation trong lịch 200 epoch. Test chỉ được đánh giá sau khi sáu lượt train và việc chọn checkpoint hoàn tất.
 
-Hình~\ref{fig:a2-curves} cho thấy loss giảm nhanh ở giai đoạn đầu rồi giảm chậm hơn, trong khi mIoU validation dao động quanh 78--80\%. Ở các epoch cuối, loss tiếp tục giảm nhưng mIoU validation thấp hơn mốc tốt nhất đã chọn. Vì vậy, dùng checkpoint theo validation giữ được các mô hình tốt hơn trên tập này so với lấy mặc định epoch cuối. Loss tổng của bản đủ loss có thêm thành phần BAS, nên độ cao hai đường loss được đọc theo từng hàm mục tiêu.
+Hình~\ref{fig:a2-curves} trình bày loss train và mIoU validation. Trong 20 epoch cuối, mIoU validation trung bình theo từng lượt nằm trong khoảng 77,84\% đến 79,10\%. Checkpoint được chọn theo mIoU validation cao nhất trong toàn bộ lịch. Hai đường loss có độ cao khác nhau vì bản đủ loss dùng thêm BAS-Loss.
 
 \begin{figure}[htbp]
 \centering
@@ -157,30 +157,30 @@ Hình~\ref{fig:a2-curves} cho thấy loss giảm nhanh ở giai đoạn đầu r
 \input{prose/discussion.tex}
 
 \section{Đối chiếu với kết quả công bố}
-Split chuẩn của CamVid gồm 367 ảnh train, 101 ảnh validation và 233 ảnh test. Ở kết quả test cuối cùng, tác giả PIDNet gộp 367 ảnh train với 101 ảnh validation thành 468 ảnh để train. A2 giữ riêng 101 ảnh validation để chọn checkpoint, nên dùng 367 ảnh train. Đánh giá lại checkpoint tác giả đạt 80,1039\% mIoU, gần mốc 80,1\% công bố; bản đủ loss của A2 đạt trung bình 79,03\%. Bảng~\ref{tab:a2-comparison} trình bày các kết quả cùng số ảnh train tương ứng.
+Split chuẩn của CamVid gồm 367 ảnh train, 101 ảnh validation và 233 ảnh test. Ở kết quả test cuối cùng, tác giả PIDNet gộp 367 ảnh train với 101 ảnh validation thành 468 ảnh để train. A2 giữ riêng 101 ảnh validation để chọn checkpoint, nên dùng 367 ảnh train. Đánh giá lại checkpoint tác giả đạt 80,1039\% mIoU, gần mốc 80,1\% công bố; bản đủ loss của A2 đạt trung bình 79,02\%. Bảng~\ref{tab:a2-comparison} trình bày các kết quả cùng số ảnh train tương ứng.
 
 \input{notebook-evidence/tables/comparison.tex}
 
 \Needspace{4\baselineskip}
-Trên cùng RTX 5090, tốc độ forward của hai checkpoint chỉ chênh khoảng 1 FPS, phù hợp với việc giữ nguyên kiến trúc PIDNet-S. Mốc 153,7 FPS trong bài báo dùng RTX 3090, nên việc so sánh tốc độ cần xét cả phần cứng và quy trình đo.
+Trên cùng RTX 5090, bản đủ loss và checkpoint tác giả lần lượt đạt 232,54 và 231,92 FPS. Hai checkpoint dùng cùng kiến trúc. Mốc 153,7 FPS trong bài báo dùng RTX 3090 và quy trình đo riêng.
 
 \section{Suy luận trên video}
 Video minh họa lấy một đoạn liên tục từ chuỗi CamVid \code{0005VD.MXF}, ghi cảnh đường phố từ camera phía trước xe \cite{camviddata,samplevideo}. Video gốc được cung cấp qua liên kết dữ liệu trong kho mã chính thức TMANet. Đoạn được chọn có 869 khung hình, dài gần 29 giây ở tốc độ nguồn 29,97 FPS.
 
-Checkpoint seed 42 của PIDNet-S đủ loss xử lý từng khung hình ở độ phân giải $960\times720$, tạo mask rồi chồng màu phân đoạn lên ảnh. Phép chạy này dùng RTX 5090 và FP32. Hình~\ref{fig:a2-video-demo} cho thấy ba khung hình đầu vào và kết quả vừa chạy.
+Checkpoint seed 42 của PIDNet-S đủ loss xử lý từng khung hình ở độ phân giải $960\times720$ trên RTX 5090 với FP32. Video đặt khung hình gốc cạnh bản chồng màu theo lớp dự đoán để theo dõi kết quả khi xe di chuyển. Hình~\ref{fig:a2-video-demo} trích ba thời điểm trong đoạn video.
 
 \input{notebook-evidence/tables/video_timing.tex}
 
-Độ trễ trung bình từ ảnh đến mask là 19,39 ms, tương đương 51,56 mask/giây, cao hơn tốc độ nguồn. Khi tính cả đọc, vẽ và ghi video, tốc độ toàn luồng còn 21,45 FPS; xuất toàn bộ đoạn mất 40,52 giây. Vì vậy, bước tạo mask đáp ứng được tốc độ nguồn trong phép chạy này, còn toàn luồng xuất video chưa đạt 29,97 FPS. Các giá trị này đo công việc rộng hơn forward và được trình bày riêng với benchmark ở Bảng~\ref{tab:a2-comparison}.
+Độ trễ trung bình từ ảnh đến mask là 5,67 ms, tương đương 176,21 mask/giây. Tốc độ toàn luồng, gồm đọc, vẽ và ghi video, là 63,77 FPS. Xuất toàn bộ đoạn mất 13,63 giây. Cả bước tạo mask và toàn luồng xuất đều xử lý nhanh hơn tốc độ nguồn 29,97 FPS. Benchmark ở Bảng~\ref{tab:a2-comparison} đo riêng các lượt forward.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=0.70\textheight,keepaspectratio]{notebook-evidence/figures/video_demo_frames.png}
-\caption[Khung hình CamVid 0005VD và kết quả phân đoạn.]{Ba khung hình 90, 420 và 780 từ đoạn CamVid 0005VD vừa chạy qua checkpoint PIDNet-S đủ loss, seed 42. Cột trái là ảnh đầu vào; cột phải là mask dự đoán được chồng màu lên ảnh. Các vùng mặt đường, vỉa hè, tòa nhà, cây và xe được hiển thị theo 11 lớp CamVid.}
+\includegraphics[width=\linewidth,height=0.59\textheight,keepaspectratio]{notebook-evidence/figures/video_demo_frames.png}
+\caption[Khung hình CamVid 0005VD và kết quả phân đoạn.]{Các khung hình 90, 420 và 780 của CamVid 0005VD. Cột trái là ảnh gốc. Cột phải chồng màu theo lớp do PIDNet-S đủ loss (seed 42) dự đoán tại mỗi pixel.}
 \label{fig:a2-video-demo}
 \end{figure}
 
-Video minh họa quá trình phân đoạn trên các khung hình liên tiếp; độ chính xác được đánh giá trên 233 ảnh CamVid test. Bản video được cung cấp trên \href{https://dathuynh1108.github.io/CO5085-deep-learning/a2.html}{trang A2}.
+\href{https://dathuynh1108.github.io/CO5085-deep-learning/a2-media/demo.mp4}{Video phân đoạn CamVid (MP4, 29 giây)} cho thấy kết quả trên các khung hình liên tiếp. Các chỉ số mIoU và Dice trong báo cáo được tính trên 233 ảnh CamVid test có nhãn.
 
 \chapter{Kết luận và giới hạn}
 \input{prose/conclusion.tex}

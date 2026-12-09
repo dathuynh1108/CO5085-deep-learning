@@ -1,5 +1,5 @@
 \section{Ảnh hưởng của BAS-Loss theo từng lớp}
-Bảng~\ref{tab:a2-per-class} và Hình~\ref{fig:a2-per-class} cho thấy mức tăng trung bình lớn nhất ở SignSymbol (2,31 điểm phần trăm), Column\_Pole (2,15 điểm phần trăm) và Bicyclist (2,00 điểm phần trăm). Pedestrian tăng 0,98 điểm phần trăm. Ba lớp Column\_Pole, Bicyclist và Pedestrian đều tăng ở cả ba cặp seed. Đây là các lớp nhỏ hoặc có hình dạng mảnh, phù hợp với mục tiêu bổ sung giám sát ở vùng biên dự đoán.
+Bảng~\ref{tab:a2-per-class} và Hình~\ref{fig:a2-per-class} trình bày IoU theo từng lớp. Khi thêm BAS-Loss, IoU tăng nhiều nhất ở lớp cột (+2,17 điểm phần trăm), tiếp đến là người đi xe đạp (+1,54) và biển báo (+1,08).
 
 \input{notebook-evidence/tables/per_class.tex}
 
@@ -11,12 +11,12 @@ Bảng~\ref{tab:a2-per-class} và Hình~\ref{fig:a2-per-class} cho thấy mức 
 \end{figure}
 
 \Needspace{6\baselineskip}
-Mức tăng ở SignSymbol có độ dao động lớn: giảm 0,29 điểm phần trăm ở seed 42, tăng 5,29 ở seed 43 và tăng 1,92 ở seed 44. Trong khi đó, các lớp Car, Fence, Road, Sidewalk và Sky giảm nhẹ về trung bình, với mức giảm dưới 0,22 điểm phần trăm mỗi lớp. Lợi ích mIoU tổng thể vì vậy chủ yếu đến từ một số lớp nhỏ, thay vì tăng đồng đều ở mọi lớp.
+Chênh lệch IoU của SignSymbol lần lượt là +1,03 ở seed 42, +4,79 ở seed 43, -2,59 ở seed 44, tính theo điểm phần trăm. Bảng ghi cả chênh lệch trung bình và độ lệch chuẩn để đối chiếu độ dao động giữa các seed.
 
-Cả hai biến thể vẫn học biên bằng weighted BCE và dùng D trong Light-Bag. Phần bổ sung của bản đủ loss là cross-entropy ngữ nghĩa ở các pixel được boundary head chọn. Kết quả ba cặp seed ủng hộ việc dùng thêm BAS-Loss trong thiết lập này. Phép đo hiện tại là IoU theo lớp, nên chưa tách riêng sai số trong một dải có độ rộng cố định quanh biên.
+Cả hai biến thể vẫn học biên bằng weighted BCE và dùng D trong Light-Bag. Phần bổ sung của bản đủ loss là cross-entropy ngữ nghĩa ở các pixel được boundary head chọn. Phép đo hiện tại là IoU theo lớp, nên chưa tách riêng sai số trong một dải có độ rộng cố định quanh biên.
 
 \subsection{Nhầm lẫn giữa các lớp và ví dụ dự đoán}
-Column\_Pole và SignSymbol vẫn là hai lớp khó nhất ở bản đủ loss, với IoU trung bình 45,82\% và 54,28\%. Ở seed 42, bản đủ loss nhận đúng 58,37\% pixel cột, so với 55,58\% của bản bỏ BAS-Loss. Khoảng 20,82\% pixel cột vẫn bị gán thành Building. Với SignSymbol, 24,07\% pixel bị gán thành Building ở bản đủ loss. Các cột và biển báo nhỏ nằm trước tòa nhà vì vậy còn dễ bị lẫn với nền phía sau.
+Với bản đủ loss, hai lớp có IoU thấp nhất là cột (45,89\%) và biển báo (54,25\%). Confusion matrix ở seed 42 cho thấy mô hình thường nhầm cả hai với tòa nhà. Trong số các pixel được gán nhãn cột, 20,40\% bị dự đoán là tòa nhà. Tỷ lệ tương ứng ở lớp biển báo là 23,30\%.
 
 \begin{figure}[htbp]
 \centering
@@ -25,7 +25,7 @@ Column\_Pole và SignSymbol vẫn là hai lớp khó nhất ở bản đủ loss
 \label{fig:a2-confusion}
 \end{figure}
 
-Hình~\ref{fig:a2-examples} dùng ba ảnh tại các vị trí cố định 0, 77 và 155 trong danh sách test, cùng checkpoint seed 42. Hai bản đều nhận ra các vùng lớn như mặt đường, tòa nhà và xe. Các cành cây mảnh còn bị gộp thành những vùng Tree đặc hơn so với nhãn đúng. Sự khác biệt giữa hai bản khó thấy khi chỉ nhìn các vùng lớn; bảng IoU theo lớp và confusion matrix bổ sung thông tin cho các ví dụ này.
+Hình~\ref{fig:a2-examples} dùng ảnh tại vị trí 0, 77 và 155 trong danh sách test. Hai dự đoán cạnh nhau dùng cùng seed 42. Các ảnh và confusion matrix cho thấy vị trí và lớp của lỗi, trong khi IoU tổng hợp vùng dự đoán đúng trên toàn bộ tập test.
 
 \begin{figure}[H]
 \centering

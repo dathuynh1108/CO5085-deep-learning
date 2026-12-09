@@ -21,7 +21,7 @@
     "test_accuracy_mean": 0.8460000000000001,
     "test_accuracy_std": 0.0005291502622129018,
     "test_macro_f1_mean": 0.8443005656360597,
-    "median_train_seconds_mean": 0.776352524679775,
+    "median_train_seconds_mean": 0.7739392630755901,
     "mixed_timing_environments": false
   },
   {
@@ -42,11 +42,11 @@
       43,
       44
     ],
-    "validation_accuracy_mean": 0.9063333333333333,
+    "validation_accuracy_mean": 0.9063333333333334,
     "test_accuracy_mean": 0.8985333333333333,
     "test_accuracy_std": 0.0008326663997864858,
     "test_macro_f1_mean": 0.8983226531638833,
-    "median_train_seconds_mean": 0.8348253356913725,
+    "median_train_seconds_mean": 0.8334519288813075,
     "mixed_timing_environments": false
   },
   {
@@ -67,11 +67,11 @@
       43,
       44
     ],
-    "validation_accuracy_mean": 0.929611111111111,
-    "test_accuracy_mean": 0.9265666666666666,
-    "test_accuracy_std": 0.0010969655114602744,
-    "test_macro_f1_mean": 0.9261843202625929,
-    "median_train_seconds_mean": 0.9634306373385092,
+    "validation_accuracy_mean": 0.9298888888888888,
+    "test_accuracy_mean": 0.9260333333333334,
+    "test_accuracy_std": 0.0010115993936995844,
+    "test_macro_f1_mean": 0.9258965505968154,
+    "median_train_seconds_mean": 0.9688897083202997,
     "mixed_timing_environments": false
   },
   {
@@ -96,7 +96,7 @@
     "test_accuracy_mean": 0.8795666666666667,
     "test_accuracy_std": 0.0015502687938977943,
     "test_macro_f1_mean": 0.8793232042816262,
-    "median_train_seconds_mean": 1.314976926582555,
+    "median_train_seconds_mean": 1.2776945792138577,
     "mixed_timing_environments": false
   },
   {
@@ -121,7 +121,7 @@
     "test_accuracy_mean": 0.8799,
     "test_accuracy_std": 0.0015620499351813508,
     "test_macro_f1_mean": 0.8796158553691836,
-    "median_train_seconds_mean": 1.3113167146220803,
+    "median_train_seconds_mean": 1.2997229307269056,
     "mixed_timing_environments": false
   },
   {
@@ -146,7 +146,7 @@
     "test_accuracy_mean": 0.8602,
     "test_accuracy_std": 0.001252996408614197,
     "test_macro_f1_mean": 0.8602337212133535,
-    "median_train_seconds_mean": 1.450951453919212,
+    "median_train_seconds_mean": 1.4403154316047828,
     "mixed_timing_environments": false
   },
   {
@@ -171,7 +171,7 @@
     "test_accuracy_mean": 0.8602,
     "test_accuracy_std": 0.0015394804318340652,
     "test_macro_f1_mean": 0.859992797613455,
-    "median_train_seconds_mean": 1.4639782812446356,
+    "median_train_seconds_mean": 1.4701762744225562,
     "mixed_timing_environments": false
   },
   {
@@ -192,11 +192,11 @@
       43,
       44
     ],
-    "validation_accuracy_mean": 0.8904444444444444,
-    "test_accuracy_mean": 0.887,
-    "test_accuracy_std": 0.006089334939055279,
-    "test_macro_f1_mean": 0.8867907451177585,
-    "median_train_seconds_mean": 1.3664586966236432,
+    "validation_accuracy_mean": 0.8896666666666667,
+    "test_accuracy_mean": 0.8868,
+    "test_accuracy_std": 0.0075973679652890135,
+    "test_macro_f1_mean": 0.8865642250971432,
+    "median_train_seconds_mean": 1.3659855059037607,
     "mixed_timing_environments": false
   },
   {
@@ -217,11 +217,11 @@
       43,
       44
     ],
-    "validation_accuracy_mean": 0.8910555555555555,
-    "test_accuracy_mean": 0.8864000000000001,
-    "test_accuracy_std": 0.0033045423283716534,
-    "test_macro_f1_mean": 0.8860210230014989,
-    "median_train_seconds_mean": 1.3656503492966294,
+    "validation_accuracy_mean": 0.8903888888888889,
+    "test_accuracy_mean": 0.8878666666666667,
+    "test_accuracy_std": 0.005052062285179543,
+    "test_macro_f1_mean": 0.8874262925596327,
+    "median_train_seconds_mean": 1.3974818663361173,
     "mixed_timing_environments": false
   },
   {
@@ -246,7 +246,7 @@
     "test_accuracy_mean": 0.9001666666666667,
     "test_accuracy_std": 0.0007023769168568825,
     "test_macro_f1_mean": 0.899980945629811,
-    "median_train_seconds_mean": 0.8452963434004536,
+    "median_train_seconds_mean": 0.812925743094335,
     "mixed_timing_environments": false
   },
   {
@@ -267,11 +267,11 @@
       43,
       44
     ],
-    "validation_accuracy_mean": 0.9297777777777778,
-    "test_accuracy_mean": 0.9248,
-    "test_accuracy_std": 0.0027404379212089365,
-    "test_macro_f1_mean": 0.924608774755002,
-    "median_train_seconds_mean": 0.9626581304085752,
+    "validation_accuracy_mean": 0.9298888888888888,
+    "test_accuracy_mean": 0.9254333333333333,
+    "test_accuracy_std": 0.0023586719427112265,
+    "test_macro_f1_mean": 0.9250957483581822,
+    "median_train_seconds_mean": 0.9517899518832564,
     "mixed_timing_environments": false
   },
   {
@@ -296,7 +296,7 @@
     "test_accuracy_mean": 0.8936666666666667,
     "test_accuracy_std": 0.001601041327803035,
     "test_macro_f1_mean": 0.8932517381377324,
-    "median_train_seconds_mean": 0.9142793706463029,
+    "median_train_seconds_mean": 0.8996960073709488,
     "mixed_timing_environments": false
   },
   {
@@ -317,11 +317,11 @@
       43,
       44
     ],
-    "validation_accuracy_mean": 0.9037222222222222,
+    "validation_accuracy_mean": 0.9037222222222224,
     "test_accuracy_mean": 0.9017333333333334,
     "test_accuracy_std": 0.0011930353445448812,
-    "test_macro_f1_mean": 0.9015372822971347,
-    "median_train_seconds_mean": 0.8826690573090067,
+    "test_macro_f1_mean": 0.9015372822971348,
+    "median_train_seconds_mean": 0.8776054396294057,
     "mixed_timing_environments": false
   },
   {
@@ -346,7 +346,7 @@
     "test_accuracy_mean": 0.8776333333333333,
     "test_accuracy_std": 0.0006658328118479299,
     "test_macro_f1_mean": 0.8774815025542185,
-    "median_train_seconds_mean": 1.17249562474899,
+    "median_train_seconds_mean": 1.15860099842151,
     "mixed_timing_environments": false
   },
   {
@@ -371,7 +371,7 @@
     "test_accuracy_mean": 0.8818666666666667,
     "test_accuracy_std": 0.003219213154380001,
     "test_macro_f1_mean": 0.8817359940108899,
-    "median_train_seconds_mean": 1.12612161731037,
+    "median_train_seconds_mean": 1.1062229241554935,
     "mixed_timing_environments": false
   }
 ]

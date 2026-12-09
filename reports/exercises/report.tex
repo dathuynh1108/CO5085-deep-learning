@@ -22,7 +22,7 @@
 \CourseAbstract{
 Ba bài tập so sánh các cách phân loại ảnh Fashion-MNIST. E1 dùng softmax, MLP và CNN để khảo sát lợi ích của việc học đặc trưng phi tuyến và khai thác cấu trúc ảnh. E2 so sánh multi-head self-attention tự viết với mô-đun PyTorch, đồng thời thay đổi cách chuyển ảnh thành token. E3 đưa ảnh vào LSTM và GRU theo từng hàng hoặc từng patch, rồi kiểm tra ảnh hưởng của thứ tự token đến kết quả.
 
-Mỗi cấu hình được huấn luyện từ đầu với ba seed, tổng cộng 45 lượt. CNN của E1 đạt accuracy test trung bình 92,66\%. Trong E2, MSA tự viết dùng CNN-stem đạt 88,70\%; hai cách hiện thực MSA có accuracy gần nhau. GRU đọc ảnh theo hàng đạt 90,17\%, gần với MLP (90,02\%) và thấp hơn CNN (92,48\%) được train riêng trong E3. Khi giữ nguyên trọng số nhưng đổi thứ tự token, accuracy của cả LSTM và GRU đều giảm. Điều này cho thấy cách sắp xếp các phần của ảnh có ảnh hưởng rõ đến dự đoán.
+Mỗi cấu hình được huấn luyện từ đầu với ba seed, tổng cộng 45 lượt. CNN của E1 đạt accuracy test trung bình 92,60\%. Trong E2, MSA tự viết dùng CNN-stem đạt 88,68\%. GRU đọc ảnh theo hàng đạt 90,17\%, còn MLP và CNN được huấn luyện riêng trong E3 đạt lần lượt 90,02\% và 92,54\%. Đánh giá cùng checkpoint trên các thứ tự đầu vào khác nhau cho thấy LSTM và GRU nhạy với cách sắp xếp token.
 }
 
 \CourseOverview{
@@ -31,7 +31,7 @@ E1 & So sánh softmax, MLP và CNN về độ chính xác, số tham số và l�
 E2 & Đối chiếu hai hiện thực attention trên token theo hàng, theo patch và theo đặc trưng CNN-stem.\\
 E3 & So sánh LSTM, GRU với MLP và CNN. Kiểm tra ảnh hưởng của thứ tự token và gradient đầu vào.\\
 Phép đo & 15 cấu hình thực nghiệm, mỗi cấu hình dùng ba seed. MLP và CNN được train riêng trong E3.\\
-Kết quả chính & CNN của E1 đạt 92,66\% độ chính xác trên tập test trung bình. GRU đọc theo hàng đạt 90,17\% trong E3.\\
+Kết quả chính & CNN của E1 đạt accuracy test trung bình 92,60\%. GRU đọc theo hàng đạt 90,17\% trong E3.\\
 }
 
 \CourseContents
@@ -131,27 +131,15 @@ Hai phép pooling đưa ảnh $28\to14\to7$, vì vậy head CNN nhận $64\times
 \tablenote
 
 \subsection{Accuracy, macro-F1 và loss của ba mô hình}
-MLP đạt accuracy test 89,85\%, tăng 5,25 điểm phần trăm so với 84,60\% của softmax. Các tầng ẩn giúp MLP học những quan hệ giữa pixel mà một phép biến đổi tuyến tính không biểu diễn được.
+Softmax, MLP và CNN lần lượt đạt accuracy test 84,60\%, 89,85\% và 92,60\%. Các tầng ẩn của MLP biểu diễn quan hệ phi tuyến giữa pixel. CNN học đặc trưng từ các vùng lân cận và cũng có nhiều tham số hơn, vì vậy chênh lệch accuracy phản ánh cả kiến trúc và dung lượng mô hình.
 
-CNN đạt 92,66\%, cao hơn MLP 2,80 điểm phần trăm. Kết quả này phù hợp với lợi ích của việc học đặc trưng từ các vùng lân cận trên ảnh. Tuy nhiên, CNN cũng có nhiều tham số hơn MLP, nên thí nghiệm không đo riêng tác động của convolution.
-
-Thứ tự CNN, MLP, softmax giữ nguyên khi xét macro-F1, với giá trị trung bình tương ứng 0,9262, 0,8983 và 0,8443. Độ lệch chuẩn accuracy qua ba seed của softmax, MLP và CNN lần lượt là 0,05, 0,08 và 0,11 điểm phần trăm. Biến thiên giữa các lượt nhỏ hơn khoảng cách accuracy giữa các mô hình.
-
-Ở epoch cuối, CNN đạt accuracy train trung bình 99,50\%, nhưng accuracy validation chỉ đạt 92,89\%. CE tương ứng là 0,0190 và 0,2852. Mô hình gần như nhận đúng toàn bộ ảnh train trong khi vẫn còn lỗi trên ảnh chưa dùng để cập nhật trọng số. Đây là dấu hiệu overfitting.
-
-MLP cũng có khoảng cách CE train--validation, ở mức 0,1398/0,2879; softmax có khoảng cách nhỏ hơn, ở mức 0,3668/0,4059. CE train cao của softmax đi cùng accuracy thấp hơn, cho thấy mô hình tuyến tính còn hạn chế trong việc khớp dữ liệu. Các đường cong bên dưới giúp theo dõi sự khác nhau này qua từng epoch ở seed 42.
-
-Ba checkpoint CNN được chọn ở epoch 19, 23 và 26, đều trước epoch cuối. Việc lưu checkpoint theo validation giúp chọn trọng số hoạt động tốt trên dữ liệu ngoài tập train, thay vì chỉ chọn trọng số khớp train nhất.
+Macro-F1 trung bình của softmax, MLP và CNN lần lượt là 0,8443, 0,8983 và 0,9259. Ở epoch cuối, accuracy train/validation của CNN là 99,51\%/92,96\%. CE train/validation tương ứng 0,0188/0,2932, so với 0,1398/0,2879 của MLP và 0,3668/0,4059 của softmax. Khoảng cách train–validation ở CNN cho thấy dấu hiệu overfitting. Ba checkpoint CNN được chọn tại các epoch 30, 28, 26, theo thứ tự seed 42, 43 và 44.
 
 \subsection{Các lỗi thường gặp}
-Confusion matrix CNN ở seed 42 cho thấy Shirt là lớp khó nhất, với recall 73,2\%. Có 98 ảnh Shirt bị nhận thành T-shirt/top và 68 ảnh nhầm theo chiều ngược lại. Shirt còn bị nhầm thành Pullover ở 74 ảnh và Coat ở 65 ảnh. Các lớp này đều là áo và có thể có hình dáng gần nhau trong ảnh nhỏ.
-
-Ngược lại, recall của Trouser, Sandal, Sneaker và Bag đều trên 98\%. Lỗi vì vậy tập trung vào một số kiểu trang phục, không phân bố đều giữa các lớp. Hình ảnh sai bên dưới bổ sung ví dụ cụ thể: mô hình có thể đưa ra confidence cao dù chọn sai lớp. Confidence cao ở một dự đoán không bảo đảm dự đoán đó đúng.
+Lớp Shirt có recall thấp nhất (76,2\%). Hai hướng nhầm lẫn nhiều nhất gồm 95 ảnh Shirt bị nhận thành T-shirt/top và 79 ảnh T-shirt/top bị nhận thành Shirt. Các ảnh lỗi có độ tin cậy cao cho thấy xác suất dự đoán lớn vẫn có thể đi cùng nhãn sai.
 
 \subsection{Chi phí huấn luyện}
-Trên cùng RTX 5090 với DataLoader không dùng worker, CNN cần khoảng 0,96 giây/epoch, MLP cần 0,83 và softmax cần 0,78. CNN có khoảng 1,79 lần số tham số MLP, nhưng thời gian mỗi epoch chỉ cao hơn khoảng 15,4\%. Trong thiết lập này, mức tăng thời gian đó đi cùng mức tăng 2,80 điểm phần trăm accuracy.
-
-Tổng thời gian train của chín lượt là khoảng 233 giây, không gồm validation, test và vẽ hình. Phép đo cho thấy số tham số và thời gian không tăng cùng tỷ lệ: thời gian còn phụ thuộc loại phép tính và cách GPU thực thi chúng.
+Thời gian mỗi epoch trung bình của softmax, MLP và CNN là 0,77, 0,83 và 0,97 giây. Tổng thời gian train của chín lượt là 233 giây, đo từ các bước tải batch và cập nhật trọng số. Số tham số và thời gian còn phụ thuộc loại phép tính và cách GPU thực thi.
 
 \resultfigure{e1_comparison_ce}{CE train và validation của ba mô hình E1 ở seed 42.}{0.88}
 \resultfigure{e1_comparison_accuracy}{Accuracy train và validation của ba mô hình E1 ở seed 42.}{0.88}
@@ -220,32 +208,26 @@ Hình~\ref{fig:e2-encoder} đặt encoder block trong mô hình phân loại ho�
 \subsection{Hai cách hiện thực MSA}
 Với mỗi tokenizer, bản tự viết được so sánh với bản PyTorch. Các phần còn lại của mô hình và cách train được giữ giống nhau. Mục đích là xem việc thay cách hiện thực MSA ảnh hưởng thế nào đến accuracy và thời gian train.
 
-Hai bản có accuracy trung bình gần nhau ở cả ba tokenizer. Bảng dưới lấy kết quả PyTorch trừ kết quả tự viết ở từng seed, rồi tính trung bình và SD. Chênh lệch accuracy trung bình lớn nhất chỉ là 0,06 điểm phần trăm; dấu của chênh lệch còn thay đổi giữa các seed. Kết quả không cho thấy một cách hiện thực luôn đạt accuracy cao hơn.
+Hai bản có accuracy trung bình gần nhau ở cả ba tokenizer. Bảng dưới lấy kết quả PyTorch trừ kết quả tự viết ở từng seed, rồi tính trung bình và SD. Giá trị tuyệt đối lớn nhất của chênh lệch accuracy trung bình là 0,11 điểm phần trăm.
 
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/e2_backend_table.tex}
 \caption{So sánh hai cách hiện thực MSA qua ba seed. $\Delta$ là PyTorch trừ bản tự viết, ghi trung bình $\pm$ SD; đpt là điểm phần trăm. Cột GPU peak ghi trung bình bộ nhớ tensor lớn nhất khi train, theo thứ tự tự viết / PyTorch.}
 \end{table}
 
-Thời gian train mỗi epoch của hai bản gần nhau, không có xu hướng bản PyTorch luôn nhanh hơn. Phép đo tính cho toàn bộ mô hình, gồm cả tokenizer và FFN. Trong khi đó, PyTorch có GPU peak thấp hơn ở cả ba tokenizer. GPU peak ở đây chỉ tính bộ nhớ tensor đã cấp phát trong quá trình train, không phải toàn bộ bộ nhớ GPU mà hệ thống sử dụng.
+Bảng ghi thời gian của toàn bộ mô hình, gồm tokenizer và FFN. GPU peak là bộ nhớ tensor đã cấp phát lớn nhất khi train. Với MSA tự viết, các bản dùng hàng, patch và CNN-stem cần lần lượt 1,28, 1,44 và 1,37 giây/epoch.
 
 \subsection{Ba cách tạo token}
-CNN-stem đạt accuracy test 88,70\% với MSA tự viết và 88,64\% với MSA PyTorch, cao nhất trong mỗi nhóm. Ở bản tự viết, CNN-stem cao hơn token hàng 0,74 điểm phần trăm và cao hơn patch 2,68 điểm phần trăm. Convolution giúp các token chứa đặc trưng của vùng ảnh trước khi attention kết hợp chúng. Đây là khác biệt chính so với việc đưa pixel qua Linear ở hai tokenizer còn lại.
+CNN-stem đạt accuracy test 88,68\% với MSA tự viết và 88,79\% với PyTorch. Với MSA tự viết, các bản dùng hàng và patch đạt 87,96\% và 86,02\%. CNN-stem bổ sung đặc trưng cục bộ trước attention và có nhiều tham số hơn hai cách chiếu trực tiếp pixel.
 
-Macro-F1 của bản tự viết cũng xếp CNN-stem cao nhất, ở mức 0,8868, tiếp theo là token hàng 0,8793 và patch 0,8602. Tuy nhiên, accuracy của CNN-stem biến thiên giữa các seed nhiều hơn hai cách tạo token còn lại, như SD trong bảng cho thấy.
-
-Số token cũng ảnh hưởng chi phí. Attention phải tính điểm cho mọi cặp token, với chi phí tỉ lệ $N^2d$. Patch có số cặp token gấp $49^2/28^2\approx3,06$ lần token hàng. Trong bản tự viết, token hàng cần khoảng 1,31 giây/epoch, patch cần 1,45 và CNN-stem cần 1,37. Chia ảnh thành các vùng nhỏ hơn không tự động làm mô hình nhanh hơn. Thời gian thực tế còn gồm các phép chiếu, FFN và CNN-stem.
-
-Trong các cấu hình đã thử, cả ba cách tạo token vẫn có accuracy thấp hơn MLP và CNN của E1. Kết quả này giới hạn ở các mô hình nhỏ, train từ đầu trong 30 epoch; không đại diện cho mọi mô hình attention dùng trong phân loại ảnh.
+Attention tính điểm cho mọi cặp token. Với patch, số cặp token gấp $49^2/28^2\approx3,06$ lần bản hàng. Thời gian đo còn bao gồm phép chiếu, FFN và CNN-stem. Kết quả so sánh giới hạn ở mô hình nhỏ được huấn luyện từ đầu trong 30 epoch.
 
 \subsection{CE train/validation và lỗi theo lớp}
-Ở epoch cuối, MSA tự viết với CNN-stem có CE train/validation trung bình là 0,2565/0,3162. Bản dùng patch có CE cao hơn ở cả hai tập, 0,3541/0,3721. Khoảng cách train--validation của patch nhỏ nhưng accuracy vẫn thấp hơn. Điều này gợi ý bản dùng patch còn hạn chế trong việc khớp dữ liệu với thiết lập đã chọn, thay vì chỉ gặp vấn đề overfitting.
-
-Hình train/validation dưới đây tách riêng hai bản CNN-stem ở seed 42. Hai đường CE train gần trùng nhau; CE validation cũng nằm gần nhau trong phần lớn quá trình học. Từ epoch 20 đến 30, CE train và validation còn giảm ở cả hai bản. Vì vậy, hình này chưa cho thấy validation xấu dần rõ rệt về cuối, dù khoảng cách với train vẫn tồn tại. CE train/validation ở epoch cuối là 0,2555/0,3187 với bản tự viết và 0,2554/0,3133 với PyTorch.
+Ở epoch cuối, CE train/validation trung bình của bản tự viết là 0,2565/0,3172 với CNN-stem và 0,3541/0,3721 với patch. Với CNN-stem ở seed 42, CE ở epoch cuối là 0,2556/0,3198 cho bản tự viết và 0,2552/0,3137 cho PyTorch. Các đường cong cho thấy tiến trình trên train và validation đến hết ngân sách huấn luyện.
 
 \resultfigure{e2_cnn_train_validation_ce}{CE train và validation của MSA tự viết và MSA PyTorch dùng CNN-stem ở seed 42.}{0.95}
 
-Trong confusion matrix của MSA tự viết với CNN-stem ở seed 42, Shirt có recall 68,1\%. Có 133 ảnh T-shirt/top bị nhận thành Shirt, 103 ảnh nhầm theo chiều ngược lại và 112 ảnh Shirt bị nhận thành Coat. Các lớp Trouser và Bag đều có recall 96,7\%. Tương tự E1, lỗi tập trung vào những kiểu áo gần nhau về hình dáng. Hình dự đoán sai cho thấy một số ảnh vẫn được gán confidence cao dù sai lớp.
+Trong confusion matrix của MSA tự viết với CNN-stem ở seed 42, lớp Shirt có recall thấp nhất (68,3\%). Hai hướng nhầm lẫn nhiều nhất gồm 137 ảnh T-shirt/top bị nhận thành Shirt và 108 ảnh Shirt bị nhận thành Coat.
 
 \resultfigure{e2_comparison_ce}{Validation CE của sáu cấu hình E2 ở seed 42.}{0.9}
 \resultfigure{e2_comparison_accuracy}{Validation accuracy của sáu cấu hình E2 ở seed 42.}{0.9}
@@ -298,31 +280,19 @@ PyTorch lưu hai vector bias cho mỗi tầng. Tính cả các bias này, phần
 \subsection{Ảnh hưởng của cách đọc ảnh}
 CNN xử lý trực tiếp các vùng lân cận hai chiều. LSTM và GRU nhận lần lượt từng token, nên vị trí trong chuỗi quyết định phần nào của ảnh được xử lý trước. Với patch, token cuối một hàng nối sang token đầu hàng kế tiếp dù hai vùng này có thể cách xa nhau trên ảnh. Hai cách đọc vì vậy tạo ra quan hệ khác nhau giữa các token liên tiếp.
 
-Cả LSTM và GRU đều đạt accuracy test cao hơn khi đọc theo hàng. Để so sánh, ở mỗi seed lấy accuracy của bản theo hàng trừ bản theo patch, rồi tính trung bình và SD của các chênh lệch. Kết quả là $1{,}60\pm0{,}18$ điểm phần trăm ở LSTM và $1{,}99\pm0{,}35$ ở GRU. Trong thiết lập này, đọc trọn một hàng ảnh hiệu quả hơn đọc các patch nhỏ theo chuỗi dài hơn.
-
-Khi cùng đọc theo hàng, GRU cao hơn LSTM $0{,}81\pm0{,}21$ điểm phần trăm. Macro-F1 cũng cao hơn, ở mức 0,9015 so với 0,8933. Như vậy, GRU dùng ít tham số hơn nhưng vẫn phân loại tốt hơn LSTM trong so sánh này.
+Tính chênh lệch accuracy test của hàng trừ patch ở từng seed rồi lấy trung bình và SD, LSTM đạt $1,60\pm0,18$ điểm phần trăm và GRU đạt $1,99\pm0,35$. Hai cách đọc ảnh cũng thay đổi số bước trong chuỗi (28 và 49) và số đặc trưng đầu vào mỗi bước (28 và 16).
 
 \subsection{So sánh với MLP và CNN}
-GRU theo hàng đạt accuracy 90,17\%, gần với MLP (90,02\%) và thấp hơn CNN (92,48\%). MLP và CNN trong bảng được train riêng trong E3; đây không phải số liệu dùng lại từ E1.
+GRU theo hàng đạt 90,17\%, MLP đạt 90,02\% và CNN đạt 92,54\%. MLP và CNN được train riêng trong E3 trên cùng phép chia dữ liệu. Macro-F1 của LSTM và GRU đọc theo hàng lần lượt là 0,8933 và 0,9015.
 
-Theo cách tính chênh lệch ở từng seed, GRU hơn MLP $0{,}16\pm0{,}06$ điểm phần trăm. Chênh lệch accuracy nhỏ, trong khi GRU chỉ có 61.962 tham số, bằng khoảng 26\% số tham số MLP.
-
-CNN cao hơn GRU $2{,}31\pm0{,}25$ điểm phần trăm nhưng cần 421.738 tham số; GRU chỉ dùng khoảng 15\% số tham số đó. GRU vì vậy là lựa chọn ít tham số hơn khi chấp nhận accuracy thấp hơn CNN trong bài này.
-
-GRU theo hàng cần khoảng 0,88 giây/epoch, gần MLP (0,85) và thấp hơn CNN (0,96). GRU dùng ít tham số hơn MLP nhưng không nhanh hơn trong phép đo này. Hai mô hình thực hiện các phép tính khác nhau: GRU xử lý lần lượt các token, còn MLP xử lý toàn bộ vector ảnh qua các lớp fully connected.
-
-Bản GRU theo patch cần 1,13 giây/epoch. LSTM cũng có cùng xu hướng: 0,91 giây/epoch khi đọc theo hàng và 1,17 khi đọc theo patch. Chuỗi patch có 49 bước thay vì 28, nên mô hình phải cập nhật trạng thái nhiều lần hơn. Tuy nhiên, kích thước đầu vào và số tham số cũng thay đổi, nên không thể quy toàn bộ chênh lệch cho độ dài chuỗi.
+GRU theo hàng cần 0,88 giây/epoch, so với 0,81 của MLP và 0,95 của CNN. LSTM theo hàng và theo patch cần lần lượt 0,90 và 1,16 giây/epoch. GRU theo patch cần 1,11 giây/epoch. Việc đổi cách đọc tác động đồng thời lên độ dài chuỗi và kích thước đầu vào từng bước.
 
 \subsection{CE train/validation và lỗi theo lớp}
-Ở epoch cuối, CE train/validation trung bình của GRU theo hàng là 0,1805/0,2783. LSTM theo hàng có CE train thấp hơn, 0,1648, nhưng CE validation cao hơn, 0,2924. LSTM khớp tập train tốt hơn mà không cải thiện kết quả trên validation. Có thêm tham số chưa đem lại lợi thế trong lần so sánh này.
-
-Với token patch, CE train/validation là 0,2447/0,3360 ở LSTM và 0,2463/0,3208 ở GRU. Cả bốn cấu hình đều có CE validation cao hơn CE train. Các bảng test vẫn sử dụng checkpoint được chọn trên validation, không mặc định lấy epoch cuối.
-
-Ở seed 42, hình train/validation cho thấy CE train của cả LSTM và GRU tiếp tục giảm trong đoạn cuối, còn CE validation gần như đi ngang. LSTM có CE validation thấp nhất ở epoch 20, bằng 0,2816, rồi tăng nhẹ lên 0,2860 ở epoch cuối. Việc khớp train tốt hơn không còn cải thiện validation ở đoạn này, cho thấy dấu hiệu overfitting. GRU có CE train cao hơn LSTM ở cuối nhưng CE validation thấp hơn, cùng xu hướng với kết quả trung bình qua ba seed.
+Ở epoch cuối, CE train/validation của LSTM theo hàng là 0,1648/0,2924 và của GRU theo hàng là 0,1805/0,2783. Với patch, hai cặp giá trị tương ứng là 0,2447/0,3360 và 0,2463/0,3208. Đường cong ở seed 42 cho thấy sự thay đổi của CE theo từng epoch. Đánh giá test sử dụng checkpoint đã chọn theo validation.
 
 \resultfigure{e3_rows_train_validation_ce}{CE train và validation của LSTM và GRU đọc ảnh theo hàng ở seed 42.}{0.95}
 
-Confusion matrix của GRU theo hàng ở seed 42 cho thấy Shirt có recall 71,0\%. Có 134 ảnh Shirt bị nhận thành T-shirt/top và 82 ảnh nhầm theo chiều ngược lại. Ngoài ra, 83 ảnh Coat bị nhận thành Pullover. Các kiểu áo này cũng gây nhầm lẫn cho CNN trong E1. Cách đọc theo hàng cải thiện accuracy so với patch nhưng vẫn gặp khó khăn khi phân biệt các kiểu áo gần nhau trên ảnh $28\times28$.
+Lớp Shirt có recall thấp nhất (71,0\%). Hai hướng nhầm lẫn nhiều nhất gồm 134 ảnh Shirt bị nhận thành T-shirt/top và 83 ảnh Coat bị nhận thành Pullover. Kết quả trên là của GRU đọc theo hàng ở seed 42.
 
 \resultfigure{e3_comparison_ce}{Validation CE của LSTM, GRU, MLP và CNN trong E3 ở seed 42.}{0.9}
 \resultfigure{e3_comparison_accuracy}{Validation accuracy của LSTM, GRU, MLP và CNN trong E3 ở seed 42.}{0.9}
@@ -345,7 +315,7 @@ Các checkpoint đã chọn bằng validation được đánh giá trên cùng 2
 \caption{Accuracy trên cùng 256 ảnh validation với ba thứ tự token; trung bình $\pm$ SD qua seed 42, 43 và 44.}
 \end{table}
 
-Ví dụ, LSTM đọc theo hàng đạt accuracy 90,76\% ở thứ tự gốc, nhưng chỉ còn 25,65\% khi đọc từ hàng cuối lên hàng đầu và 41,93\% khi hoán vị các hàng. Cả bốn cấu hình đều giảm accuracy khi đổi thứ tự. Kết quả cho thấy mô hình đã thích nghi với cách sắp xếp token trong tập train; thứ tự đầu vào là một phần quan trọng của biểu diễn ảnh. Các mô hình không được train lại sau khi đổi thứ tự, nên đây là phép kiểm tra trên checkpoint hiện có.
+Ví dụ, LSTM đọc theo hàng đạt accuracy 90,76\% ở thứ tự gốc, 25,65\% khi đảo ngược và 41,93\% khi hoán vị. Phép đo mô tả dự đoán khi thay thứ tự token ở checkpoint đã huấn luyện.
 
 \subsection{Gradient của loss theo từng vị trí token}
 Phép đo thứ hai xem loss thay đổi như thế nào trước một biến đổi nhỏ ở từng token đầu vào. Với $M=256$ ảnh, $\ell_i$ là cross-entropy của ảnh $i$ và $x_{i,t}$ là token ở vị trí $t$, chuẩn gradient trung bình được tính bằng
@@ -354,7 +324,7 @@ g_t=\frac{1}{M}\sum_{i=1}^{M}\left\|\frac{\partial\ell_i}{\partial x_{i,t}}\righ
 \end{equation}
 $g_t$ lớn cho biết loss có thể thay đổi mạnh hơn khi token tại vị trí đó bị biến đổi nhỏ. Gradient được tính đối với token đầu vào của từng ảnh, rồi lấy trung bình trên 256 ảnh; khi hiện thực, cross-entropy được cộng trên batch để không làm gradient bị chia thêm cho batch size.
 
-Ở LSTM đọc theo hàng với seed 42, $g_t$ bằng 0,2152 ở hàng đầu, giảm đến 0,0398 ở hàng 17 rồi tăng lên 0,0826 ở hàng cuối. Đường cong không giảm đều theo khoảng cách đến cuối chuỗi. Các giá trị này mô tả phản ứng của loss trên nhóm ảnh đang xét; chúng chưa đủ để kết luận mô hình học được phụ thuộc dài hạn hay bị vanishing gradient.
+Ở LSTM đọc theo hàng với seed 42, $g_t$ bằng 0,2152 ở hàng đầu, đạt giá trị thấp nhất 0,0398 ở hàng 17 và bằng 0,0826 ở hàng cuối. Đây là độ nhạy cục bộ của loss đối với token đầu vào trên nhóm ảnh đang xét.
 
 \resultfigure{e3_sequence_diagnostics}{Trên: accuracy khi đổi thứ tự token, trung bình $\pm$ SD qua seed 42, 43 và 44. Dưới: chuẩn gradient của cross-entropy theo vị trí token ở seed 42. Cả hai phép đo dùng cùng 256 ảnh validation.}{0.92}
 
@@ -378,9 +348,9 @@ E3 & LSTM, GRU với hai cách biểu diễn ảnh; MLP và CNN & 6 & 18\\\botto
 Ba seed cho phép quan sát biến thiên giữa các lượt khởi tạo. Phạm vi so sánh giới hạn ở một tập dữ liệu, ngân sách 30 epoch và các siêu tham số đã chọn. Các chuỗi 28/49 bước cũng ngắn hơn nhiều so với những bài toán phụ thuộc dài hạn.
 
 \section{Kết luận}
-E1 cho thấy lợi ích của việc học đặc trưng phi tuyến và giữ cấu trúc ảnh khi phân loại Fashion-MNIST. CNN đạt accuracy test trung bình cao nhất trong E1, 92,66\%. Trong E2, cả hai cách hiện thực MSA cho accuracy gần nhau. CNN-stem là cách tạo token đạt kết quả tốt nhất, với 88,70\% ở bản tự viết và 88,64\% ở bản PyTorch; hai bản có thời gian train gần nhau nhưng PyTorch dùng ít bộ nhớ tensor hơn.
+CNN của E1 đạt accuracy test trung bình 92,60\%. Trong E2, CNN-stem với MSA tự viết và MSA PyTorch đạt 88,68\% và 88,79\%. Hai bản MSA dùng cùng điểm khởi tạo theo từng seed và tokenizer.
 
-Ở E3, đọc ảnh theo hàng cho accuracy cao hơn đọc theo patch ở cả LSTM và GRU. GRU theo hàng đạt 90,17\% với ít tham số hơn MLP và CNN, còn CNN được train riêng trong E3 đạt 92,48\%. Đổi thứ tự token sau khi train làm accuracy của cả bốn cấu hình LSTM/GRU giảm, cho thấy thứ tự đầu vào có vai trò quan trọng với các checkpoint này. Kết quả trên chuỗi ảnh ngắn chưa cho phép kết luận về khả năng học phụ thuộc dài hạn.
+Trong E3, GRU đọc theo hàng đạt 90,17\%, còn CNN được train riêng đạt 92,54\%. Đổi thứ tự đầu vào cho phép đo độ nhạy của các checkpoint đối với trình tự token. Phép đo trên chuỗi ảnh 28 hoặc 49 bước có phạm vi giới hạn.
 
 Phạm vi hỗ trợ của AI được trình bày trong \href{https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/AI\_USE\_REPORT.md}{\code{AI_USE_REPORT.md}}.
 
