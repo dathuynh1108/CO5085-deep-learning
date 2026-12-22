@@ -113,24 +113,25 @@ PAPPM & Light-Bag & 78,8\% & 93,2 \\
 \end{frame}
 
 \section{BÀI BÁO · NHÁNH D}
-\begin{frame}{Light-Bag dùng tín hiệu biên để kết hợp P và I}
+\begin{frame}{Bag dùng tín hiệu biên để kết hợp P và I}
 \small
 \begin{columns}[onlytextwidth,c]
   \begin{column}{0.51\linewidth}
     \centering \photo{5.25cm}{bag}
   \end{column}
   \begin{column}{0.45\linewidth}
-    \point{Hệ số $\beta=\sigma(d)$}
-      {Ở gần biên, giá trị $\beta$ lớn làm tăng ảnh hưởng của chi tiết từ P. Ở vùng đồng nhất, thông tin ngữ cảnh từ I có thể đóng góp nhiều hơn.}
-    \point{Hai phép chiếu 1 $\times$ 1}
-      {Bag dùng convolution 3 $\times$ 3 sau khi trộn. Light-Bag giữ kết nối trực tiếp ở cả hai nhánh rồi cộng kết quả của hai phép chiếu.}
+    \point{Bag}
+      {Hệ số $\beta=\sigma(d)$ từ nhánh D điều chỉnh tỷ trọng của P và I trước convolution $3\times3$. Khi $\beta$ gần 1, đặc trưng từ P chiếm ưu thế.}
+    \point{Light-Bag trong PIDNet-S}
+      {Mỗi nhánh giữ đặc trưng gốc và nhận thêm thông tin từ nhánh kia. Hai phép chiếu $1\times1$ xử lý riêng từng nhánh rồi cộng kết quả.}
   \end{column}
 \end{columns}
-\[
- y_{\text{Light-Bag}} =
- g_p\big(p+(1-\beta)\odot i\big)+g_i\big(i+\beta\odot p\big)
-\]
-\vfill\source{Xu và cộng sự · CVPR 2023 · Hình 7 · Bag bên trái và Light-Bag bên phải}
+\begin{align*}
+ y_{\mathrm{Bag}} &= g\big(\beta\odot p+(1-\beta)\odot i\big) \tag{10}\\[3pt]
+ y_{\text{Light-Bag}} &= g_p\big(p+(1-\beta)\odot i\big)
+                         +g_i\big(i+\beta\odot p\big) \tag{11}
+\end{align*}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Hình 7, Bag (trái) và Light-Bag (phải) · Công thức (10) và (11)}
 \end{frame}
 
 \section{BÀI BÁO · HÀM MỤC TIÊU}
