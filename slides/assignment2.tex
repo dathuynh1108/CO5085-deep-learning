@@ -140,36 +140,40 @@ PAPPM & Light-Bag & 78,8\% & 93,2 \\
 \[\mathcal L=0{,}4\ell_0+20\ell_1+\ell_2+\ell_3\]
 
 {\small\renewcommand{\arraystretch}{1.24}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
 \toprule
-\textbf{Thành phần} & \textbf{Vị trí giám sát} & \textbf{Tín hiệu học} \\
+\textbf{Thành phần} & \textbf{Đầu ra} & \textbf{Cách tính loss} \\
 \midrule
-$\ell_0$ · Auxiliary & Sau Pag đầu tiên & Nhãn lớp \\
-$\ell_1$ · Boundary & Đầu dự đoán biên & Weighted binary cross-entropy \\
-$\ell_2$ · Main & Đầu phân đoạn chính & Nhãn lớp ở pixel hợp lệ \\
-$\ell_3$ · BAS & Đầu phân đoạn chính & Nhãn lớp khi điểm biên $>$ 0,8 \\
+$\ell_0$ · Auxiliary CE & S-Head sau Pag thứ nhất & CE trên pixel có nhãn lớp \\
+$\ell_1$ · Boundary loss & B-Head của nhánh D & Weighted BCE với nhãn biên \\
+$\ell_2$ · Main CE & S-Head sau khi kết hợp P, I, D & CE trên pixel có nhãn lớp \\
+$\ell_3$ · BAS-Loss & Cùng dự đoán với $\ell_2$ & CE tại pixel có $b_i>0{,}8$ \\
 \bottomrule
 \end{tabular*}}
-\highlight{Mạng có thể nhận ra đường viền của cột nhưng vẫn gán nhãn tòa nhà cho pixel đó. Khi đó $\ell_1$ có thể nhỏ, còn $\ell_3$ vẫn phạt lỗi phân loại.}
+\par\medskip $b_i$ là xác suất biên mà B-Head dự đoán tại pixel $i$.
+\highlight{Mạng có thể phát hiện đúng biên của cột nhưng vẫn gán pixel đó cho lớp tòa nhà. Khi đó $\ell_1$ nhỏ, còn $\ell_3$ vẫn phạt lỗi phân loại.}
 \vfill\source{Xu và cộng sự · CVPR 2023 · Công thức (5), (6) · BAS-Loss}
 \end{frame}
 
 \section{BÀI BÁO · ABLATION STUDY}
-\begin{frame}{BAS-Loss tăng mIoU trước khi tác giả thêm OHEM}
+\begin{frame}{Ảnh hưởng của từng thành phần loss và OHEM}
 \small
-{\small\renewcommand{\arraystretch}{1.24}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+Tất cả cấu hình đều dùng main CE $\ell_2$. Mức tăng mIoU tính theo điểm phần trăm so với hàng ngay trên.
+\par\medskip
+{\small\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccccrr@{}}
 \toprule
-\textbf{Thành phần được thêm lần lượt} & \textbf{mIoU} & \textbf{Chênh lệch} \\
+\textbf{Auxiliary CE} $\ell_0$ & \textbf{Boundary} $\ell_1$ & \textbf{BAS} $\ell_3$ & \textbf{OHEM} & \textbf{mIoU} & \textbf{Mức tăng} \\
 \midrule
-Hai đầu phân đoạn & 78,8\% & — \\
-Giám sát biên & 79,9\% & +1,1 điểm \\
-BAS-Loss & 80,5\% & +0,6 điểm \\
-OHEM & 80,9\% & +0,4 điểm \\
+— & — & — & — & 78,6\% & — \\
+$\checkmark$ & — & — & — & 78,8\% & $+0{,}2$ \\
+$\checkmark$ & $\checkmark$ & — & — & 79,9\% & $+1{,}1$ \\
+$\checkmark$ & $\checkmark$ & $\checkmark$ & — & 80,5\% & $+0{,}6$ \\
+$\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & 80,9\% & $+0{,}4$ \\
 \bottomrule
 \end{tabular*}}
-\par\medskip OHEM ưu tiên pixel mà mạng gán xác suất thấp cho lớp đúng. Nhiều pixel khó cũng nằm sát biên nên hai cách chọn pixel có thể trùng nhau.
-\highlight{Khi đã dùng OHEM, BAS-Loss còn cải thiện mIoU của PIDNet-S trên CamVid bao nhiêu?}
+\par\medskip Mức tăng lớn nhất xuất hiện khi thêm boundary loss. Tác giả đo tác dụng của BAS-Loss trước khi dùng OHEM để ưu tiên các pixel khó.
+\highlight{Trên CamVid, A2 giữ OHEM ở cả hai cấu hình PIDNet-S và chỉ thay đổi BAS-Loss.}
 \vfill\source{Xu và cộng sự · CVPR 2023 · Bảng 4 · PIDNet-L trên Cityscapes}
 \end{frame}
 
@@ -249,7 +253,7 @@ BAS-Loss trên pixel biên dự đoán & Có & Không \\
       {FULL đạt mIoU validation cao nhất tại epoch 21, NO\_BAS tại epoch 30. Hai cấu hình khác hàm loss nên dùng cùng chỉ số mIoU để so sánh.}
   \end{column}
 \end{columns}
-\vfill\source{PIDNet-S · RTX 5090, FP32 · Đường cong ở seed 42}
+\vfill\source{PIDNet-S · RTX 5090, FP32 · Màu phân biệt FULL và NO\_BAS, kiểu nét phân biệt các seed 42, 43 và 44.}
 \end{frame}
 
 \section{KẾT QUẢ · 233 ẢNH TEST}

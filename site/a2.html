@@ -39,7 +39,8 @@
   <h2>Phát hiện biên và phân loại pixel tại biên</h2>
   <p>Mạng có thể phát hiện đúng đường viền của cột nhưng vẫn gán pixel trên cột vào lớp tòa nhà. PIDNet tách sai số phát hiện biên khỏi sai số phân loại tại biên trong hàm mục tiêu.</p>
   <p class="formula">L = 0,4ℓ<sub>0</sub> + 20ℓ<sub>1</sub> + ℓ<sub>2</sub> + ℓ<sub>3</sub></p>
-  <p>Hai thành phần ℓ<sub>0</sub> và ℓ<sub>2</sub> đo lỗi phân loại sau Pag thứ nhất và ở đầu ra chính. Thành phần ℓ<sub>1</sub> dùng weighted binary cross-entropy để cân bằng số pixel biên và ngoài biên. Thành phần ℓ<sub>3</sub> (BAS-Loss) tính thêm lỗi phân loại của đầu ra chính tại các pixel có xác suất biên dự đoán vượt 0,8.</p>
+  <p>Hai đầu phân đoạn dùng cùng nhãn lớp cho từng pixel. Auxiliary CE (ℓ<sub>0</sub>) đánh giá dự đoán của nhánh P sau Pag thứ nhất. Main CE (ℓ<sub>2</sub>) đánh giá đầu ra chính sau khi kết hợp P, I và D.</p>
+  <p>Boundary loss (ℓ<sub>1</sub>) dùng weighted binary cross-entropy để cân bằng đóng góp của pixel biên và ngoài biên. BAS-Loss (ℓ<sub>3</sub>) tính thêm lỗi phân loại của đầu ra chính tại các pixel có xác suất biên dự đoán vượt 0,8.</p>
   <p>Nếu đầu biên bỏ sót thân cột, BAS-Loss không bổ sung tín hiệu ở vị trí đó. Ngưỡng 0,8 chỉ dùng để chọn pixel khi huấn luyện. Light-Bag vẫn dùng hệ số β liên tục trên toàn ảnh.</p>
 </section>
 
@@ -60,8 +61,20 @@
     </tbody>
   </table></div>
   <p>Trên CamVid, PIDNet-S cao hơn DDRNet-23-S 1,5 điểm phần trăm mIoU và cần thêm khoảng 1 ms mỗi ảnh. So với DDRNet-23, PIDNet-S thấp hơn 0,5 điểm phần trăm nhưng xử lý thêm 36,9 khung hình mỗi giây. Các mô hình trên CamVid dùng trọng số pretrained trên Cityscapes. Riêng PASCAL Context dùng nhiều tỷ lệ ảnh và ảnh lật khi inference.</p>
-  <p>Trong Bảng 4 của bài báo, mIoU của PIDNet-L tăng từ 78,8% lên 79,9% khi thêm giám sát biên, đạt 80,5% khi thêm BAS-Loss rồi đạt 80,9% khi ưu tiên các pixel khó bằng OHEM. OHEM chọn những pixel có xác suất thấp cho lớp đúng. Nhiều pixel trong số đó cũng nằm sát biên.</p>
-  <p><strong>Khi PIDNet-S đã dùng OHEM và đã học phát hiện biên, BAS-Loss còn cải thiện mIoU bao nhiêu?</strong> Thực nghiệm trên CamVid giữ cả hai cơ chế này và chỉ thay đổi thành phần ℓ<sub>3</sub>.</p>
+  <h3 id="ablation">Ảnh hưởng của từng thành phần loss và OHEM</h3>
+  <div class="table-wrap a2-results-table"><table>
+    <caption>PIDNet-L trên Cityscapes, theo <a class="text-link" href="https://openaccess.thecvf.com/content/CVPR2023/papers/Xu_PIDNet_A_Real-Time_Semantic_Segmentation_Network_Inspired_by_PID_Controllers_CVPR_2023_paper.pdf#page=7">Bảng 4 của Xu và cộng sự (2023) ↗</a>. Mỗi hàng giữ các thành phần đã có. Mức tăng tính bằng điểm phần trăm so với hàng ngay trên.</caption>
+    <thead><tr><th scope="col">Cấu hình</th><th scope="col">mIoU</th><th scope="col">Mức tăng</th></tr></thead>
+    <tbody>
+      <tr><td>Chỉ dùng main CE ℓ<sub>2</sub></td><td>78,6%</td><td>—</td></tr>
+      <tr><td>Thêm auxiliary CE ℓ<sub>0</sub></td><td>78,8%</td><td>+0,2</td></tr>
+      <tr><td>Thêm boundary loss ℓ<sub>1</sub></td><td>79,9%</td><td>+1,1</td></tr>
+      <tr><td>Thêm BAS-Loss ℓ<sub>3</sub></td><td>80,5%</td><td>+0,6</td></tr>
+      <tr><td>Thêm OHEM</td><td>80,9%</td><td>+0,4</td></tr>
+    </tbody>
+  </table></div>
+  <p>Boundary loss đem lại mức tăng lớn nhất, 1,1 điểm phần trăm. Tác giả đo tác dụng của BAS-Loss trước khi dùng OHEM để ưu tiên các pixel khó phân loại. Vì nhiều pixel khó nằm sát biên, hai cách chọn pixel có thể trùng nhau.</p>
+  <p>Để đo riêng tác dụng của BAS-Loss khi đã có OHEM, A2 giữ OHEM ở cả hai cấu hình PIDNet-S trên CamVid và chỉ thay đổi thành phần ℓ<sub>3</sub>.</p>
 </section>
 
 <section class="detail-section" id="notebook">
@@ -123,7 +136,8 @@
   <p>IoU trung bình tăng ở 5 trong 11 lớp. Lớp cột tăng nhiều nhất, 2,17 điểm phần trăm, đóng góp khoảng 0,20 điểm vào mức tăng chung 0,47 điểm. Tuy vậy, ở seed 42, FULL vẫn gán 20,40% pixel cột vào lớp tòa nhà. Ở hàng ảnh cuối, một số cột nhỏ bên phải xe bị đứt đoạn trên nền tòa nhà.</p>
   <p>Với biển báo, chênh lệch IoU lần lượt là +1,03, +4,79 và −2,59 điểm phần trăm. Ba seed cho thấy mức dao động giữa các lượt chạy trên cùng cách chia dữ liệu. Để xác định phần cải thiện ngay sát đường viền, cần đo riêng IoU trong một dải quanh biên thật và ở vùng bên trong vật thể.</p>
   <h3>So sánh với kết quả công bố trên CamVid</h3>
-  <p>Checkpoint do tác giả phát hành đạt 80,10% mIoU khi đánh giá lại trên 233 ảnh. Tác giả gộp 367 ảnh train và 101 ảnh validation để cập nhật trọng số trên 468 ảnh. A2 giữ riêng 101 ảnh validation để chọn checkpoint. Do đó, không thể quy toàn bộ chênh lệch 1,08 điểm mIoU cho BAS-Loss.</p>
+  <p>Trên 233 ảnh test, checkpoint của tác giả đạt 80,10% mIoU, cao hơn FULL 1,08 điểm phần trăm. Cả hai đều dùng BAS-Loss. Tác giả gộp train và validation để fine-tuning trên 468 ảnh. A2 dùng 367 ảnh train và giữ riêng 101 ảnh validation để chọn checkpoint.</p>
+  <p>Để đo ảnh hưởng của BAS-Loss, A2 so sánh FULL với NO_BAS ở cùng seed. Trên 233 ảnh test, mIoU của FULL cao hơn trung bình 0,47 điểm phần trăm qua ba cặp.</p>
   <!--CELLS 23-23-->
   <p>Phép đo tốc độ chỉ tính forward pass với một ảnh 960×720 ở FP32 và tắt các đầu ra phụ. Sau 20 lượt khởi động, mỗi mô hình được đo năm lần, mỗi lần 200 lượt. Hai GPU và quy trình đo khác nhau nên chênh lệch FPS giữa bài báo và A2 không thể hiện riêng hiệu quả của kiến trúc.</p>
   <!--CELLS 24-24-->

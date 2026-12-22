@@ -141,7 +141,7 @@ PIDNet học hai nhiệm vụ liên quan. Đầu phân đoạn xác định lớ
  L_{\mathrm{PIDNet}}=0{,}4\ell_0+20\ell_1+\ell_2+\ell_3.
  \label{eq:pidnet-loss}
 \end{equation}
-Hai thành phần $\ell_0$ và $\ell_2$ đều dùng cross-entropy để phân loại pixel. $\ell_0$ giám sát nhánh P ngay sau Pag thứ nhất, còn $\ell_2$ đánh giá dự đoán chính sau khi kết hợp cả ba nhánh.
+Hai đầu phân đoạn dùng cùng nhãn lớp cho từng pixel. Auxiliary CE ($\ell_0$) đánh giá dự đoán của S-Head trên nhánh P ngay sau Pag thứ nhất. Main CE ($\ell_2$) đánh giá dự đoán của S-Head sau khi kết hợp cả ba nhánh. Khi inference, mạng chỉ cần đầu phân đoạn chính.
 
 \textbf{Phát hiện biên.} Với nhãn biên nhị phân $z_i$ và xác suất biên $b_i$ ở pixel $i$, thành phần $\ell_1$ dùng binary cross-entropy có trọng số. Gọi $N_+$ và $N_-$ là số pixel biên và ngoài biên trong một batch, $N=N_++N_-$. Theo cách tính trong mã nguồn của tác giả \cite{pidnetcode},
 \begin{equation}
@@ -200,17 +200,17 @@ Trên PIDNet-S, khi giữ PAPPM và thay phép cộng cuối bằng Light-Bag, m
 \centering\small
 \begin{tabularx}{\linewidth}{@{}Xrr@{}}
 \toprule
-Hàm mục tiêu của PIDNet-L & mIoU (\%) & Mức tăng (điểm phần trăm)\\
+Cấu hình PIDNet-L & mIoU (\%) & Mức tăng (điểm phần trăm)\\
 \midrule
-Chỉ phân đoạn chính $\ell_2$ & 78,6 & --\\
-Thêm phân đoạn phụ $\ell_0$ & 78,8 & $+0{,}2$\\
-Thêm phát hiện biên $\ell_1$ & 79,9 & $+1{,}1$\\
+Chỉ dùng main CE $\ell_2$ & 78,6 & --\\
+Thêm auxiliary CE $\ell_0$ & 78,8 & $+0{,}2$\\
+Thêm boundary loss $\ell_1$ & 79,9 & $+1{,}1$\\
 Thêm BAS-Loss $\ell_3$ & 80,5 & $+0{,}6$\\
 Thêm OHEM & 80,9 & $+0{,}4$\\
 \bottomrule
 \end{tabularx}
-\caption[Ảnh hưởng của hàm mục tiêu trên PIDNet-L trong bài báo.]{Thí nghiệm trên PIDNet-L từ Bảng~4 của Xu và cộng sự \cite{pidnet}. Mỗi hàng giữ lại các thành phần ở hàng trước.}
+\caption[Ảnh hưởng của hàm mục tiêu trên PIDNet-L trong bài báo.]{Ablation study trên PIDNet-L với Cityscapes, theo Bảng~4 của Xu và cộng sự \cite{pidnet}. Mỗi hàng giữ các thành phần đã có và so sánh mIoU với hàng ngay trước.}
 \label{tab:paper-loss}
 \end{table}
 
-Mức tăng lớn nhất trong Bảng~\ref{tab:paper-loss} xuất hiện khi thêm giám sát biên. BAS-Loss tăng thêm 0,6 điểm phần trăm trước khi các tác giả áp dụng OHEM (\emph{Online Hard Example Mining}), kỹ thuật ưu tiên các pixel mà mạng gán xác suất thấp cho lớp đúng. Nhiều pixel ở biên cũng khó phân loại, nên hai cách chọn pixel có thể trùng nhau. Bảng này chưa cho biết BAS còn đóng góp bao nhiêu khi mạng đã dùng OHEM. Đó là câu hỏi của thí nghiệm trên PIDNet-S với CamVid.
+Trong Bảng~\ref{tab:paper-loss}, thêm auxiliary CE giúp mIoU tăng 0,2 điểm phần trăm. Khi đã có cả hai đầu phân đoạn, thêm boundary loss đem lại mức tăng lớn nhất, 1,1 điểm phần trăm. BAS-Loss giúp tăng thêm 0,6 điểm trước khi tác giả áp dụng OHEM (\emph{Online Hard Example Mining}) để ưu tiên các pixel khó phân loại. Vì nhiều pixel khó nằm sát biên, hai cách chọn pixel có thể trùng nhau. Để đo riêng tác dụng của BAS-Loss khi đã có OHEM, thí nghiệm trên CamVid giữ nguyên OHEM ở cả hai cấu hình PIDNet-S.
