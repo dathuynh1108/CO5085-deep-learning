@@ -28,6 +28,12 @@ h1,h2,h3{text-wrap:balance}
 @media(max-width:600px){.a2-results-table th,.a2-results-table td{padding:9px 5px}.a2-results-table tbody th{min-width:0}.a2-results-table td{white-space:normal}.a2-results-table table{font-size:12px}}
 
 /* Notebook index and lesson navigation */
+.hero-course{text-wrap:balance}
+.hero-actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;max-width:440px}
+.hero-actions .button{gap:14px;padding-inline:12px;white-space:nowrap}
+.hero .report-link{min-height:44px;margin-top:8px}
+.section .small-links{align-items:center;gap:12px 22px}
+.section .small-links .text-link{min-height:44px}
 .study-menu{background:#f0f0e9;border:1px solid var(--line);padding:28px 30px 13px}
 .study-menu h2{font-size:25px;margin-bottom:20px}
 .study-menu a{border-top:1px solid var(--line);display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:13px 0;font-weight:650;line-height:1.45}
@@ -70,5 +76,11 @@ h1,h2,h3{text-wrap:balance}
   .detail-meta .small-links{gap:9px 16px}
   .detail-section p{font-size:15px}
   .detail-section .formula{font-size:17px}
-  .hero-actions{gap:12px}
+}
+@media(max-width:420px){
+  .hero-actions{gap:8px}
+  .hero-actions .button{gap:6px;padding-inline:5px}
+}
+@media(max-width:340px){
+  .brand-meta{display:none}
 }

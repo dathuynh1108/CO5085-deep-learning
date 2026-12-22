@@ -7,7 +7,7 @@
   <meta name="description" content="Notebook và báo cáo CO5085 của Huỳnh Thành Đạt về phân loại ảnh trên Fashion-MNIST và Food-101, cùng nghiên cứu phân đoạn ảnh trên CamVid.">
   <meta name="theme-color" content="#263e35">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=steps-2">
+  <link rel="stylesheet" href="styles.css?v=course-nav-1">
   <script src="app.js?v=steps-1" defer></script>
 </head>
 <body>
@@ -31,13 +31,17 @@
       <div>
         <p class="eyebrow">HUỲNH THÀNH ĐẠT / 2570161</p>
         <h1 id="hero-heading">Báo cáo bài tập CO5085</h1>
-        <p class="hero-copy">Ba bài tập đầu khảo sát cách biểu diễn ảnh Fashion-MNIST. Hai bài tập lớn lần lượt nghiên cứu ảnh hưởng của pretraining trên Food-101 và vai trò của thông tin biên trong PIDNet-S trên CamVid.</p>
-        <p class="hero-course">Học sâu và ứng dụng trong thị giác máy tính<br>Học kỳ 261 · Trường Đại học Bách khoa, ĐHQG-HCM</p>
-        <div class="hero-actions">
-          <a class="button" href="#exercises">Bài tập E1–E3 <span aria-hidden="true">↓</span></a>
-          <a class="text-link" href="#reports">Báo cáo và slide <span aria-hidden="true">↓</span></a>
+        <p class="hero-copy">E1–E3 so sánh các cách biểu diễn ảnh Fashion-MNIST. A1 khảo sát ảnh hưởng của pretraining trên Food-101. A2 phân tích kiến trúc PIDNet và đánh giá vai trò của BAS-Loss trên CamVid.</p>
+        <div class="hero-course">
+          <div>Học sâu và ứng dụng trong thị giác máy tính</div>
+          <div>Học kỳ 261 · Trường Đại học Bách khoa, ĐHQG‑HCM</div>
         </div>
-        <p class="status-note"><!--STATUS--><!--/STATUS--></p>
+        <nav class="hero-actions" aria-label="Truy cập nhanh">
+          <a class="button" href="#exercises">Xem E1–E3 <span aria-hidden="true">↓</span></a>
+          <a class="button" href="a1.html">Xem A1 <span aria-hidden="true">→</span></a>
+          <a class="button" href="a2.html">Xem A2 <span aria-hidden="true">→</span></a>
+        </nav>
+        <a class="text-link report-link" href="#reports">Báo cáo và slide <span aria-hidden="true">↓</span></a>
       </div>
       <nav class="study-menu" aria-label="Năm bài thực nghiệm">
         <h2>Thực nghiệm theo từng bước</h2>
@@ -79,7 +83,7 @@
         <span class="section-label"><span>02</span> Kết quả E1–E3</span>
         <h2>Kết quả trên Fashion-MNIST</h2>
         <p class="section-description"><!--EX_FINDING--><!--/EX_FINDING--></p>
-        <p class="section-description">Báo cáo so sánh accuracy, số tham số và thời gian train của các mô hình, đồng thời khảo sát ảnh hưởng của thứ tự token đến LSTM và GRU.</p>
+        <p class="section-description"><!--STATUS--><!--/STATUS--></p>
         <a class="text-link" href="reports/exercises.pdf">Báo cáo kết quả E1–E3 <span aria-hidden="true">↗</span></a>
       </div>
       <div class="result-panel">
@@ -97,9 +101,9 @@
         <h2>So sánh ResNet18 và Swin-T trên Food-101</h2>
         <p>Với mỗi kiến trúc, thí nghiệm lần lượt cập nhật riêng head, một phần backbone và toàn mạng. ResNet18 có thêm một lượt train từ đầu để đo ảnh hưởng của pretraining.</p>
         <p class="feature-copy">Sau khi loại 58 ảnh trùng hoặc có nhãn mâu thuẫn, tập train còn 68.117 ảnh và tập validation có 7.575 ảnh. Tập test giữ nguyên 25.250 ảnh.</p>
-        <a class="button" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A1.ipynb">Notebook A1 <span aria-hidden="true">↗</span></a>
         <div class="small-links">
-          <a class="text-link" href="a1.html">Xem từng bước A1 <span aria-hidden="true">↗</span></a>
+          <a class="button" href="a1.html">Xem từng bước A1 <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A1.ipynb">Notebook A1 <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div>
@@ -118,8 +122,8 @@
       <h2 id="a2-heading">Phân đoạn ảnh đường phố bằng PIDNet-S</h2>
       <p class="section-description">Xu và cộng sự bổ sung nhánh D để định vị biên giữa các vùng trong ảnh. Trên CamVid, cả hai cấu hình đều giữ ba nhánh P, I và D. Thí nghiệm đo mức thay đổi mIoU khi bổ sung BAS-Loss tại các pixel gần biên dự đoán.</p>
       <div class="small-links">
+        <a class="button" href="a2.html">Xem từng bước A2 <span aria-hidden="true">→</span></a>
         <a class="text-link" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A2.ipynb">Notebook A2 <span aria-hidden="true">↗</span></a>
-        <a class="text-link" href="a2.html">Phân tích PIDNet và thực nghiệm A2 <span aria-hidden="true">↗</span></a>
       </div>
     </div>
     <div class="result-panel">
