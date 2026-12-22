@@ -238,8 +238,17 @@ def study_page(name, home, output):
     header = re.sub(r"<title>.*?</title>", f"<title>{name} · {title} · CO5085</title>", header)
     header = re.sub(r'<meta name="description" .*?>', f'<meta name="description" content="{intro}">', header)
     footer = home.split("</main>")[-1]
+    video_links = ""
+    if name == "A2":
+        video_links = (
+            '<div class="small-links">'
+            '<a class="text-link" href="https://youtu.be/2FmpBPymwqk">Video trình bày A2 · YouTube ↗</a>'
+            '<a class="text-link" href="a2-media/demo.mp4">Demo CamVid · MP4 ↗</a>'
+            '</div>'
+        )
     content = (site / "study.html").read_text().format(
         name=name, title=title, intro=intro, dataset=dataset, sample=sample, counts=counts,
+        video_links=video_links,
         notebook=f"https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/{name}.ipynb",
         bundle=bundle, toc=toc, body=body, next_code=next_code, next_page=next_code.lower(),
         next_title=STUDIES[next_code][0],

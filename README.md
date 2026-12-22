@@ -8,7 +8,7 @@ Bài làm cá nhân gồm năm notebook thực nghiệm, ba báo cáo và ba b�
 |---|---|---|---|---|
 | E1–E3: phân loại Fashion-MNIST bằng softmax, MLP, CNN, attention, LSTM và GRU | [E1](notebooks/E1.ipynb) · [E2](notebooks/E2.ipynb) · [E3](notebooks/E3.ipynb) | [PDF](reports/exercises/exercises.pdf) | [PDF](slides/exercises.pdf) · [LaTeX](slides/exercises.tex) | [PDF](assignments/exercise-vne.pdf) |
 | A1: ResNet18 và Swin-T trên Food-101 | [A1](notebooks/A1.ipynb) | [PDF](reports/assignment1/assignment1.pdf) | [PDF](slides/assignment1.pdf) · [LaTeX](slides/assignment1.tex) | [PDF](assignments/assignment1-vne.pdf) |
-| A2: PIDNet-S và giám sát theo biên trên CamVid | [A2](notebooks/A2.ipynb) | [PDF](reports/assignment2/assignment2.pdf) · [Video](reports/assignment2/demo.mp4) | [PDF](slides/assignment2.pdf) · [LaTeX](slides/assignment2.tex) | [PDF](assignments/assignment2-vne.pdf) |
+| A2: PIDNet-S và giám sát theo biên trên CamVid | [A2](notebooks/A2.ipynb) | [PDF](reports/assignment2/assignment2.pdf) · [Video trình bày](https://youtu.be/2FmpBPymwqk) · [Demo CamVid](reports/assignment2/demo.mp4) | [PDF](slides/assignment2.pdf) · [LaTeX](slides/assignment2.tex) | [PDF](assignments/assignment2-vne.pdf) |
 
 Ba bộ slide dùng LaTeX Beamer và chung [theme.tex](slides/theme.tex). Từ thư mục `slides/`, chạy `tectonic assignment2.tex` để tạo PDF của A2. Hai bộ còn lại dùng `exercises.tex` và `assignment1.tex`.
 
