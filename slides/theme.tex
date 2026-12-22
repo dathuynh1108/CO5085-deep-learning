@@ -1,0 +1,60 @@
+% Shared 16:9 layout for the three CO5085 presentations.
+\usepackage{fontspec}
+\usepackage{booktabs,tabularx,array,amsmath}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\definecolor{ink}{HTML}{203D33}
+\definecolor{rust}{HTML}{A54027}
+\definecolor{paper}{HTML}{FAF9F6}
+\definecolor{tint}{HTML}{E5EDE2}
+\definecolor{bodytext}{HTML}{34473E}
+\setbeamercolor{normal text}{fg=bodytext,bg=paper}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{pagefoot}{fg=ink,bg=tint}
+\setbeamercolor{takeaway}{fg=ink,bg=tint}
+\setbeamercolor{structure}{fg=ink}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \vspace{2mm}
+  {\fontsize{7}{9}\selectfont\color{rust}\insertsectionhead\par}
+  \vspace{1mm}\insertframetitle\par
+  {\color{ink!30}\rule{\linewidth}{0.5pt}}\vspace{-1mm}
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.8mm,dp=1.6mm,leftskip=8mm,rightskip=8mm]{pagefoot}
+    \fontsize{6.7}{8}\selectfont CO5085\quad /\quad \shortname\hfill
+    Huỳnh Thành Đạt\quad /\quad 2570161\qquad\textbf{\insertframenumber}
+  \end{beamercolorbox}
+}
+\author{Huỳnh Thành Đạt}
+\institute{Trường Đại học Bách khoa, ĐHQG-HCM}
+\date{Học kỳ 261}
+\newcommand{\point}[2]{%
+  \par\smallskip{\color{ink}\bfseries #1\par}\vspace{0.7mm}#2\par\medskip}
+\newcommand{\highlight}[1]{%
+  \par\medskip\begin{beamercolorbox}[wd=\linewidth,sep=2.4mm]{takeaway}%
+  \small #1\end{beamercolorbox}}
+\newcommand{\source}[1]{\par\smallskip{\fontsize{7}{9}\selectfont\color{bodytext!85}#1\par}}
+\newcommand{\weblink}[2]{\href{#1}{\textcolor{rust}{\textbf{#2}\,$\nearrow$}}}
+\newcommand{\photo}[2]{\includegraphics[width=\linewidth,height=#1,keepaspectratio]{#2}}
+\newcommand{\cover}[4]{%
+  {\setbeamercolor{background canvas}{bg=ink}
+  \begin{frame}[plain]
+    \color{white}\small\textbf{CO5085}\quad /\quad \shortname
+    \par\medskip\rule{\linewidth}{0.4pt}\par\vfill
+    \begin{columns}[onlytextwidth,c]
+      \begin{column}{.49\linewidth}
+        \color{white}\raggedright
+        {\LARGE\bfseries #1\par}\vspace{4mm}
+        {\small #2\par}
+      \end{column}
+      \begin{column}{.48\linewidth}
+        \centering\photo{4.4cm}{#3}
+      \end{column}
+    \end{columns}
+    \vfill\rule{\linewidth}{0.4pt}\par
+    \small\textbf{Huỳnh Thành Đạt}\quad /\quad 2570161\hfill #4\par
+    \smallskip\footnotesize Trường Đại học Bách khoa, ĐHQG-HCM\quad /\quad Học kỳ 261
+  \end{frame}}
+}

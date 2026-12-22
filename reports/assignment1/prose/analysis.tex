@@ -1,13 +1,21 @@
-\section{Ảnh hưởng của khởi tạo và mức đóng băng}
+\section{Ảnh hưởng của trọng số pretrained}
 
-ResNet18 từ đầu đạt 71,90\% accuracy test, còn bản khởi tạo ImageNet đạt 81,56\%. Chênh lệch của bản khởi tạo ImageNet so với bản từ đầu là 9,67 điểm phần trăm. Hai bản có cùng kiến trúc và lịch 25 epoch. Macro-F1 lần lượt là 0,7182 và 0,8153.
+Với cùng lịch 25 epoch và cùng cập nhật toàn mạng, ResNet18 dùng trọng số pretrained đạt accuracy 81,56\% trên test, cao hơn 9,67 điểm phần trăm so với bản huấn luyện từ đầu. Mức chênh lệch này tính từ kết quả trước khi làm tròn. Macro-F1 cũng tăng từ 0,7182 lên 0,8153. Tuy nhiên, nếu giữ cố định toàn bộ backbone và chỉ học head trong 12 epoch, accuracy chỉ đạt 62,67\%. Như vậy, kết quả tốt nhất của ResNet18 trong thí nghiệm này đến từ việc tiếp tục điều chỉnh các đặc trưng đã học trên ImageNet cho bài toán phân loại món ăn.
 
-Với ResNet18, ba chế độ chỉ học head, fine-tuning một phần và toàn phần lần lượt đạt 62,67\%, 78,29\%, 81,56\% accuracy test. Thời gian train tương ứng là 7,48, 7,94, 15,44 phút với 0,05, 8,45, 11,23 triệu tham số được cập nhật. Đóng băng làm giảm lượng gradient cần lưu trong các tầng cố định, trong khi forward vẫn đi qua backbone.
+\section{Chi phí của fine-tuning}
 
-Với Swin-T, ba chế độ chỉ học head, fine-tuning một phần và toàn phần lần lượt đạt 78,28\%, 85,63\%, 89,58\% accuracy test. Thời gian train tương ứng là 7,18, 8,04, 14,59 phút với 0,08, 14,26, 27,60 triệu tham số được cập nhật. Đóng băng làm giảm lượng gradient cần lưu trong các tầng cố định, trong khi forward vẫn đi qua backbone.
+Ở ResNet18, fine-tuning một phần mất 7,94 phút, gần bằng một nửa thời gian fine-tuning toàn phần (15,44 phút). Sự khác biệt chủ yếu nằm ở số epoch. Mỗi epoch của hai cấu hình lần lượt mất 45,3 và 42,5 giây. Đóng băng các tầng đầu giúp giảm bộ nhớ dành cho tính gradient, nhưng mỗi ảnh vẫn phải đi qua các tầng này.
 
-\section{Quá trình học và các trường hợp sai}
+Với Swin-T, cả ba cấu hình đều chạy 12 epoch. So với chỉ học head, fine-tuning một phần nâng accuracy trên test từ 78,28\% lên 85,63\% và kéo dài thời gian train thêm chưa đến một phút. Fine-tuning toàn phần nâng accuracy lên 89,58\%, nhưng cần 14,59 phút và tới 9.097 MiB bộ nhớ GPU. Khi bộ nhớ hạn chế, Swin-T fine-tuning một phần là lựa chọn đáng cân nhắc. Cấu hình này dùng 1.734 MiB, gần bằng ResNet18 fine-tuning toàn phần (1.720 MiB), trong khi accuracy cao hơn khoảng 4 điểm phần trăm.
 
-Swin-T · fine-tuning toàn phần đạt accuracy validation cao nhất trong các cấu hình. Ở epoch cuối của cấu hình này, accuracy train là 94,60\% và accuracy validation là 85,28\%. Train được đo khi dùng ảnh augmentation trong quá trình cập nhật; validation dùng biến đổi cố định sau epoch. Đường cong và epoch checkpoint giúp đọc diễn biến ngoài một con số tại cuối lịch.
+\section{Accuracy qua từng epoch và các lớp dễ nhầm}
 
-Cặp nhầm lẫn có số lượng lớn nhất của cấu hình trên là steak bị nhận thành filet mignon (36 ảnh). Recall thấp nhất thuộc về lớp steak, với 153/250 ảnh được nhận đúng. Ma trận con dưới đây giữ mẫu số 250 ảnh của từng lớp, kể cả những dự đoán nằm ngoài các cột được hiển thị.
+Từ epoch 8 đến epoch 12, accuracy của Swin-T fine-tuning toàn phần tăng từ 89,36\% lên 94,60\% trên train và từ 83,92\% lên 85,28\% trên validation. Khoảng cách giữa hai tập tăng dần, nhưng accuracy trên validation vẫn đạt mức cao nhất ở epoch cuối. Khi so sánh hai đường cong, cần lưu ý rằng ảnh train có augmentation và mô hình thay đổi sau mỗi batch, còn validation dùng cùng một checkpoint và phép biến đổi cố định cho toàn bộ ảnh.
+
+\resultfigure{learning_curves}{Accuracy và cross-entropy trên train và validation qua từng epoch.}{0.91}
+
+Trên test, Swin-T fine-tuning toàn phần nhận đúng 153 trong 250 ảnh steak. Recall của lớp này chỉ đạt 61,2\%, thấp nhất trong 101 lớp. Trong 97 ảnh steak bị phân loại sai, 36 ảnh được gán nhãn filet mignon và 22 ảnh được gán nhãn prime rib. Theo chiều ngược lại, mô hình cũng nhận nhầm 27 ảnh filet mignon và 20 ảnh prime rib thành steak. Các lỗi theo cả hai chiều cho thấy mô hình còn khó phân biệt ba món thịt bò này.
+
+\resultfigure{confusion_focus}{Một phần confusion matrix của Swin-T fine-tuning toàn phần trên test. Mỗi ô biểu thị tỷ lệ trên 250 ảnh của lớp thật. Tổng mỗi hàng có thể dưới 100\% vì hình chỉ hiển thị một số lớp.}{0.90}
+\clearpage
+\resultfigure{error_examples}{Các ảnh test mà Swin-T fine-tuning toàn phần dự đoán sai dù gán xác suất cao cho nhãn dự đoán.}{0.91}

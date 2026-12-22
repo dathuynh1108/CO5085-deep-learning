@@ -7,12 +7,12 @@ Phép đo video & Giá trị\\
 Số khung hình & 869\\
 Tốc độ nguồn (FPS) & 29,97\\
 Độ dài đoạn nguồn (giây) & 29,00\\
-Độ trễ từ ảnh đến mask (ms) & 5,67\\
+Độ trễ từ ảnh đến mask (ms) & 5,675\\
 FPS từ ảnh đến mask & 176,21\\
-FPS toàn luồng xuất video & 63,77\\
+FPS tính cả đọc, vẽ và ghi video & 63,77\\
 Thời gian xuất (giây) & 13,63\\
 \bottomrule
 \end{tabularx}
-\caption{Phép chạy trên toàn bộ 869 khung hình CamVid 0005VD bằng checkpoint PIDNet-S đủ loss, seed 42, ở $960\times720$ trên RTX 5090, FP32. Độ trễ từ ảnh đến mask gồm tiền xử lý, suy luận và tạo mask; toàn luồng còn gồm đọc, vẽ và ghi video.}
+\caption[Thời gian xử lý video CamVid 0005VD.]{Thời gian xử lý 869 khung hình CamVid 0005VD bằng FULL ở seed 42 trên RTX 5090, FP32. Độ trễ đến khi có mask gồm tiền xử lý, suy luận và chọn lớp. Tổng thời gian tính thêm đọc, vẽ và ghi video.}
 \label{tab:a2-video-timing}
 \end{table}

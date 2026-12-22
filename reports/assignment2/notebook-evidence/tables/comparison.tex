@@ -6,10 +6,10 @@ Mô hình & Ảnh train & mIoU (\%) & FPS & GPU\\
 \midrule
 PIDNet-S công bố & 468 & 80,10 & 153,70 & RTX 3090\\
 Checkpoint tác giả, đo lại & 468 & 80,10 & $231{,}92 \pm 0{,}09$ & RTX 5090\\
-PIDNet-S đủ loss & 367 & $79{,}02 \pm 0{,}48$ & $232{,}54 \pm 0{,}06$ & RTX 5090\\
-PIDNet-S bỏ BAS-Loss & 367 & $78{,}55 \pm 0{,}69$ & \textemdash & RTX 5090\\
+FULL & 367 & $79{,}02 \pm 0{,}48$ & $232{,}54 \pm 0{,}06$ & RTX 5090\\
+NO\_BAS & 367 & $78{,}55 \pm 0{,}69$ & \textemdash & RTX 5090\\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu trên CamVid test 233 ảnh ở $960\times720$. mIoU của hai biến thể A2 tổng hợp ba seed; FPS của bản đủ loss chỉ đo checkpoint seed 42. FPS đo lại là trung bình và SD của năm lượt, mỗi lượt 200 forward sau 20 warm-up, batch 1, FP32, tắt auxiliary heads. Không có phép đo FPS riêng cho bản bỏ BAS-Loss. Bài báo dùng train+validation và điều kiện đo riêng \cite{pidnet}.}
+\caption[Đối chiếu kết quả của tác giả và hai biến thể trên CamVid.]{Đánh giá trên 233 ảnh CamVid kích thước $960\times720$. mIoU của FULL và NO\_BAS là trung bình qua ba seed. FPS đo lại là trung bình và độ lệch chuẩn của năm lượt, mỗi lượt 200 lần chạy mạng sau 20 lần khởi động, dùng FP32, batch một ảnh và tắt hai đầu phụ. FULL chỉ đo ở seed 42. NO\_BAS chưa có phép đo FPS riêng.}
 \label{tab:a2-comparison}
 \end{table}

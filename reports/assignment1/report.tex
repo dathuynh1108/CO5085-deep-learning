@@ -1,7 +1,7 @@
 \documentclass[12pt,a4paper]{report}
 \input{../course-report.tex}
 \CourseReportHeader{CO5085 · A1}
-\newcommand{\resultfigure}[3]{\begin{figure}[htbp]\centering\includegraphics[width=#3\textwidth]{notebook-evidence/figures/#1.png}\caption{#2}\end{figure}}
+\newcommand{\resultfigure}[3]{\begin{figure}[H]\centering\includegraphics[width=#3\textwidth]{notebook-evidence/figures/#1.png}\caption{#2}\end{figure}}
 \hypersetup{pdftitle={CO5085 - A1 Food-101},pdfauthor={Huynh Thanh Dat - 2570161}}
 \input{notebook-evidence/facts.tex}
 
@@ -17,7 +17,7 @@
   {tháng 12 năm 2026}
 
 \CourseAbstract{
-Thực nghiệm so sánh ResNet18 và Swin-T khi phân loại ảnh món ăn Food-101. Ba chế độ dùng trọng số ImageNet chỉ cập nhật bộ phân loại, cập nhật khối cuối hoặc cập nhật toàn bộ mô hình. Đối chứng trên ResNet18 dùng cùng quy trình để so sánh khởi tạo ngẫu nhiên với khởi tạo ImageNet. Tập test gồm đủ 25.250 ảnh chính thức, với 101 lớp.
+Thực nghiệm so sánh ResNet18 và Swin-T trên 101 lớp món ăn của Food-101. Với mỗi kiến trúc pretrained trên ImageNet, ba chế độ huấn luyện lần lượt cập nhật riêng bộ phân loại, cập nhật thêm phần cuối của backbone hoặc cập nhật toàn bộ mô hình. Một cấu hình ResNet18 khởi tạo ngẫu nhiên giúp đánh giá ảnh hưởng của trọng số pretrained.
 
 \AOneAbstractFindings
 }
@@ -26,58 +26,68 @@ Thực nghiệm so sánh ResNet18 và Swin-T khi phân loại ảnh món ăn Foo
 Bài toán & Phân loại 101 món ăn từ ảnh RGB.\\
 Dữ liệu & Food-101 đầy đủ, lấy từ \code{ethz/food101} trên Hugging Face.\\
 Kiến trúc & ResNet18 và Swin-T chuẩn torchvision.\\
-Đánh giá & Accuracy, macro-F1, chi phí huấn luyện và nhầm lẫn theo lớp.\\
+Đánh giá & Accuracy, macro-F1, chi phí huấn luyện và confusion matrix.\\
 Kết quả chính & \AOneOverviewFinding\\
 }
 
 \CourseContents
 
 \chapter{Dữ liệu và tiền xử lý}
-Food-101 gồm 101.000 ảnh thuộc 101 lớp, mỗi lớp có 1.000 ảnh. Ảnh được chụp trong các điều kiện khác nhau về ánh sáng, góc nhìn, cách bày món và hậu cảnh. Tập dữ liệu phù hợp để khảo sát phân loại ảnh chi tiết vì màu sắc hoặc hình dạng có thể thay đổi trong cùng lớp, đồng thời một số món có thành phần và cách trình bày gần nhau. Nhóm tác giả giữ nguyên một phần nhiễu nhãn và màu sắc trong tập huấn luyện gốc. Các ảnh thuộc tập test chính thức được rà soát thủ công \cite{food101}.
+Food-101 gồm 101.000 ảnh thuộc 101 lớp, mỗi lớp có 1.000 ảnh. Cùng một món ăn có thể khác nhau về màu sắc, cách bày và góc chụp. Ngược lại, các món có thành phần tương tự đôi khi khó phân biệt chỉ qua ảnh. Hai đặc điểm này khiến Food-101 phù hợp để so sánh khả năng nhận diện chi tiết của CNN và Transformer. Tác giả bộ dữ liệu giữ lại cả ảnh sai màu hoặc sai nhãn trong tập train gốc và rà soát thủ công ảnh test \cite{food101}.
 
 \section{Nguồn dữ liệu và phép chia}
-Notebook dùng bản mặc định của \code{ethz/food101} qua thư viện Datasets. Nguồn Hugging Face có 75.750 ảnh ở split \code{train} và 25.250 ảnh ở split \code{validation}. Split thứ hai tương ứng với tập test chính thức của Food-101 \cite{hf,food101}. Trong thực nghiệm, tập này được đánh giá sau khi hoàn tất việc huấn luyện và chọn checkpoint. Trước khi tách validation nội bộ với seed 2026, ảnh được so trùng theo pixel RGB sau khi sửa hướng EXIF. Toàn bộ ảnh trùng từ phía train với tập test được loại. Trong tập phát triển, mỗi nhóm trùng cùng nhãn giữ một ảnh và nhóm trùng có nhãn xung đột được loại. \AOneSplitSummary
+Bản mặc định của \code{ethz/food101} trên Hugging Face có 75.750 ảnh trong tập \code{train}. Tập mang tên \code{validation} trên Hugging Face chính là tập test chính thức của Food-101 \cite{hf,food101}.
+
+\AOneSplitSummary
+
+Trong 75.692 ảnh còn lại, 75 ảnh mỗi lớp được chọn ngẫu nhiên với seed 2026 để tạo tập validation nội bộ. Tập train gồm 68.117 ảnh còn lại. Không có ảnh nào xuất hiện ở hai tập khác nhau.
 
 \begin{table}[htbp]\centering
 \input{notebook-evidence/splits.tex}
 \caption{Phép chia Food-101 dùng chung cho mọi cấu hình.}
 \end{table}
 
-Hugging Face ghi trường license là \emph{unknown}. Thỏa thuận của Food-101 nêu ảnh đến từ Foodspotting và bản quyền thuộc về từng chủ ảnh. Việc sử dụng ngoài phạm vi nghiên cứu khoa học cần được thỏa thuận với chủ ảnh theo điều khoản của nguồn \cite{hf}.
+Hugging Face ghi giấy phép là \emph{unknown}. Theo điều khoản của Food-101, ảnh lấy từ Foodspotting và bản quyền thuộc về từng chủ ảnh. Việc sử dụng ngoài phạm vi nghiên cứu khoa học cần có sự đồng ý của chủ ảnh \cite{hf}.
 
+\clearpage
 \section{Khảo sát ảnh}
-Ảnh gốc có chiều dài cạnh tối đa 512 pixel theo mô tả của bộ dữ liệu \cite{food101}. \AOneImageSizes\ Hình phân bố lớp sử dụng ba tập của thực nghiệm. Ví dụ từ train cho thấy hai ảnh risotto có màu sắc, cách bày và vật đựng khác nhau dù cùng nhãn.
+Ảnh gốc có chiều dài cạnh tối đa 512 pixel theo mô tả của bộ dữ liệu \cite{food101}. \AOneImageSizes\ Hai ảnh risotto trong tập train minh họa sự khác biệt về màu sắc và cách trình bày ngay trong cùng một lớp.
 
 \resultfigure{class_counts}{Phân bố số ảnh theo nhãn của tập train, validation nội bộ và test.}{0.97}
 \resultfigure{image_sizes}{Phân bố kích thước và tỷ lệ rộng trên cao của ảnh gốc trong tập train.}{0.95}
 \resultfigure{training_samples}{Ảnh minh họa và nhãn món ăn lấy từ tập train.}{0.93}
 
+\clearpage
 \section{DataLoader và biến đổi ảnh}
 \AOneTransforms
 
-Chuẩn hóa sử dụng trung bình $(0{,}485;0{,}456;0{,}406)$ và độ lệch chuẩn $(0{,}229;0{,}224;0{,}225)$ theo thứ tự RGB. Lớp \code{torchvision.transforms.Normalize} áp dụng các giá trị này trong pipeline dữ liệu của cả ba tập. Bảng trong notebook ghi thống kê màu theo kênh trên nhóm ảnh minh họa.
+Trên cả ba tập, giá trị pixel trước tiên được đưa về $[0,1]$. Với mỗi kênh màu $c$, \code{Normalize} biến đổi giá trị $x_c$ thành $(x_c-\mu_c)/\sigma_c$. Các giá trị trung bình và độ lệch chuẩn của ImageNet theo thứ tự RGB là $\mu=(0{,}485, 0{,}456, 0{,}406)$ và $\sigma=(0{,}229, 0{,}224, 0{,}225)$.
 
 \resultfigure{augmentation_examples}{Ảnh train trước và sau cắt vùng, đổi kích thước và lật ngang, hiển thị trước bước chuẩn hóa.}{0.95}
 
 \chapter{Kiến trúc và quy trình đối chứng}
 \section{ResNet18}
-ResNet18 dùng stem tích chập, bốn stage residual và adaptive average pooling trước tầng phân loại. Một block residual tính
+Sau lớp tích chập đầu và phép pooling, ResNet18 trích xuất đặc trưng qua bốn nhóm residual block. Với đầu vào $h_l$, mỗi block tính
 \begin{equation}
 h_{l+1}=\operatorname{ReLU}\bigl(F_l(h_l)+S_l(h_l)\bigr),
 \end{equation}
-trong đó $F_l$ là nhánh tích chập và $S_l$ là nhánh tắt. Shortcut truyền trực tiếp khi các kích thước khớp, hoặc chiếu đặc trưng về kích thước cần thiết để cộng hai nhánh. Phép cộng cung cấp một đường truyền trực tiếp cho cả đặc trưng và gradient \cite{resnet}. Tầng Linear cuối dự đoán 101 lớp.
+trong đó $F_l$ gồm hai lớp tích chập, còn $S_l$ là nhánh tắt. Khi hai nhánh có cùng kích thước, $S_l(h_l)=h_l$. Nhánh tích chập khi đó chỉ cần học phần thay đổi cần cộng vào đầu vào. Khi số kênh hoặc độ phân giải thay đổi, phép chiếu $1\times1$ trên nhánh tắt đưa hai nhánh về cùng kích thước \cite{resnet}. Cuối mạng, mô hình lấy trung bình trên các vị trí của từng kênh rồi dùng một lớp tuyến tính để dự đoán 101 lớp.
 
 \section{Swin-T}
-Swin-T chia ảnh thành patch $4\times4$ để tạo token. Ở đầu vào $224\times224$, lưới đầu có $56\times56$ token. Mỗi head attention trong một cửa sổ tính
+Swin-T chia ảnh $224\times224$ pixel thành các patch $4\times4$ pixel, mỗi patch tương ứng với một token trên lưới $56\times56$. Trong từng cửa sổ, mỗi attention head tính
 \begin{equation}
 \operatorname{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d}}+B+M\right)V,
 \end{equation}
-với $Q$, $K$, $V$ là các phép chiếu của token, $d$ là chiều query/key, $B$ là bias vị trí tương đối và $M$ là mặt nạ dùng khi cần giới hạn tương tác. Các block luân phiên cửa sổ thường và cửa sổ dịch chuyển để truyền thông tin qua ranh giới cửa sổ. Patch merging giảm kích thước không gian và tăng số kênh đặc trưng ở các stage sâu \cite{swin}. Tầng phân loại cuối dự đoán 101 lớp.
+trong đó $Q$, $K$ và $V$ là các ma trận query, key và value tạo từ token trong cửa sổ. Tích vô hướng giữa query và key đo mức tương đồng giữa hai token. Phép chia cho $\sqrt{d}$ điều chỉnh thang điểm theo số chiều $d$ của key. Mô hình cộng thêm độ lệch $B$ theo vị trí tương đối và dùng mặt nạ $M$ để loại các cặp token không được phép tương tác. Softmax trên từng hàng cho trọng số để tính trung bình có trọng số của các vector value.
+
+Hai patch ở hai phía ranh giới cửa sổ có thể nằm cùng cửa sổ khi lưới cửa sổ dịch chuyển ở block kế tiếp. Nhờ vậy, thông tin lan sang vùng lân cận mà mỗi block chỉ cần tính attention cục bộ. Giữa các stage, patch merging gộp từng nhóm $2\times2$ token, giảm một nửa chiều rộng và chiều cao của lưới \cite{swin}.
 
 \section{Khởi tạo và đóng băng backbone}
-Các bản pretrained khởi tạo backbone từ trọng số ImageNet-1K của torchvision. Chế độ chỉ học head cập nhật bộ phân loại mới. Chế độ fine-tuning một phần cập nhật \code{layer4} và \code{fc} ở ResNet18, hoặc \code{features.7}, \code{norm} và \code{head} ở Swin-T. Chế độ toàn phần cập nhật mọi tham số. Các tầng đóng băng chạy ở chế độ đánh giá, nên BatchNorm của ResNet18 giữ nguyên các thống kê lưu và stochastic depth tại phần đóng băng của Swin-T bị tắt.
+Mỗi mô hình pretrained dùng backbone ImageNet-1K của torchvision \cite{torchvision} và một bộ phân loại mới (head) cho 101 lớp. Khi chỉ học head, toàn bộ backbone được giữ cố định. Khi fine-tuning một phần, ResNet18 cập nhật \code{layer4} và \code{fc}, còn Swin-T cập nhật \code{features.7}, \code{norm} và \code{head}. Khi fine-tuning toàn phần, mọi tham số đều được cập nhật.
 
-Đối chứng khởi tạo chọn hai bản ResNet18 cùng cập nhật toàn mạng dưới một lịch huấn luyện. Kiến trúc, phép chia, tiền xử lý và lịch học được giữ giống nhau. Chênh lệch của cặp này đo ảnh hưởng của cách khởi tạo trong điều kiện đã chọn. Các so sánh khác giữ nguyên tập dữ liệu, nhưng thời lượng hoặc learning rate có thể khác nên diễn giải theo từng cấu hình.
+Các tầng đóng băng chạy ở chế độ đánh giá. Do đó, BatchNorm trong phần đóng băng của ResNet18 giữ nguyên trung bình và phương sai đã lưu, còn stochastic depth trong phần đóng băng của Swin-T bị tắt.
+
+Hai cấu hình ResNet18 cập nhật toàn mạng dùng chung dữ liệu, tiền xử lý và lịch huấn luyện. Điểm khác biệt là một cấu hình khởi tạo ngẫu nhiên, cấu hình còn lại dùng trọng số pretrained cho backbone.
 
 \section{Lịch huấn luyện và lựa chọn mô hình}
 \begin{table}[htbp]\centering\small
@@ -85,21 +95,25 @@ Các bản pretrained khởi tạo backbone từ trọng số ImageNet-1K của 
 \caption{Lịch huấn luyện và learning rate theo cấu hình.}
 \end{table}
 
-\AOneRuntime\ Mỗi bước huấn luyện gồm dự đoán, tính cross-entropy, tính gradient và cập nhật tham số bằng AdamW. Với logit $z_{ic}$ và nhãn $y_i$ của ảnh $i$ trong batch $B$, loss là
+\AOneRuntime
+
+Với batch gồm $B$ ảnh, gọi $z_{ic}$ là logit của lớp $c$ và $y_i$ là nhãn thật của ảnh $i$. Hàm cross-entropy được tính theo công thức
 \begin{equation}
-\mathcal L=-\frac{1}{B}\sum_i \log\frac{\exp z_{i,y_i}}{\sum_{c=1}^{101}\exp z_{ic}}.
+\mathcal L=-\frac{1}{B}\sum_{i=1}^{B} \log\frac{\exp z_{i,y_i}}{\sum_{c=1}^{101}\exp z_{ic}}.
 \end{equation}
-Checkpoint được chọn trên validation nội bộ theo accuracy cao nhất, ưu tiên cross-entropy thấp hơn khi đồng hạng và ưu tiên epoch sớm hơn nếu cả hai chỉ số bằng nhau. Tập test chính thức được giữ đến hết quá trình chọn checkpoint.
+Mô hình càng gán xác suất thấp cho nhãn thật thì ảnh đó càng đóng góp nhiều vào loss. Sau mỗi epoch, mô hình được đánh giá trên validation. Tiêu chí chọn checkpoint là accuracy cao nhất, sau đó là cross-entropy thấp nhất nếu accuracy bằng nhau. Nếu cả hai chỉ số cùng bằng nhau, checkpoint sớm hơn được chọn. Việc đánh giá trên test chỉ bắt đầu sau khi chọn xong checkpoint cho cả bảy cấu hình.
 
 \section{Chỉ số đánh giá}
 Accuracy là tỷ lệ ảnh có nhãn dự đoán trùng nhãn thật. Macro-F1 cho các lớp cùng trọng số, với
 \begin{equation}
 F1_{\mathrm{macro}}=\frac{1}{101}\sum_{c=1}^{101}\frac{2TP_c}{2TP_c+FP_c+FN_c}.
 \end{equation}
+Với lớp $c$, $TP_c$ là số ảnh nhận đúng, $FP_c$ là số ảnh lớp khác bị gán nhãn $c$ và $FN_c$ là số ảnh lớp $c$ bị gán nhãn khác.
+
 \chapter{Kết quả và phân tích}
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/comparison_table.tex}
-\caption{Accuracy validation và test, cùng macro-F1 test trên Food-101.}
+\caption{Accuracy trên validation và test cùng macro-F1 trên test.}
 \end{table}
 
 \begin{table}[htbp]\centering\small
@@ -107,18 +121,14 @@ F1_{\mathrm{macro}}=\frac{1}{101}\sum_{c=1}^{101}\frac{2TP_c}{2TP_c+FP_c+FN_c}.
 \caption{Tham số và chi phí theo cấu hình. Thời gian train được tính cho toàn bộ lịch của từng cấu hình.}
 \end{table}
 
-Thời gian train bao gồm đọc batch, augmentation và cập nhật tham số. Thời gian một epoch bao gồm cả validation. Đỉnh bộ nhớ là mức cấp phát tensor CUDA cao nhất trong huấn luyện và validation.
+Cột Tổng và Học lần lượt ghi tổng số tham số và số tham số được cập nhật, tính theo triệu. Thời gian train gồm thời gian đọc dữ liệu, augmentation và huấn luyện. Thời gian trung bình mỗi epoch tính thêm bước validation. Cột Đỉnh ghi mức bộ nhớ lớn nhất cấp phát cho tensor CUDA trong train và validation.
 
 \input{prose/analysis.tex}
 
 \section{Giới hạn}
-Thực nghiệm dùng một seed huấn luyện và một phép chia nội bộ. Các kết quả mô tả lượt chạy quan sát được, nên chưa ước lượng biến thiên theo khởi tạo hoặc phép chia. ResNet18 và Swin-T khác nhau về kích thước và cơ chế trích xuất đặc trưng. Kết quả chỉ áp dụng trực tiếp cho hai kiến trúc và lịch huấn luyện đã dùng. Việc giữ ảnh đầu vào ở $224\times224$ cũng có thể làm mất chi tiết của món ăn nhỏ trong khung hình.
+Mỗi cấu hình chỉ chạy với một seed và một cách chia validation nên chưa thể ước lượng độ biến thiên giữa các lần chạy. ResNet18 và Swin-T khác nhau cả về số tham số lẫn lịch huấn luyện. Vì vậy, chênh lệch accuracy giữa hai mô hình chưa cho biết riêng ảnh hưởng của việc thay tích chập bằng attention. Cả ba cấu hình Swin-T đều dùng trọng số pretrained nên mức cải thiện do pretraining mới chỉ được đo trực tiếp trên ResNet18.
 
 \href{https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A1.ipynb}{Notebook A1} lưu lại quy trình từ tải dữ liệu đến xuất chỉ số và biểu đồ. Phạm vi hỗ trợ của AI được trình bày trong \href{https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/AI\_USE\_REPORT.md}{\code{AI_USE_REPORT.md}}.
-
-\resultfigure{learning_curves}{Cross-entropy và accuracy trên train và validation theo epoch.}{0.91}
-\resultfigure{confusion_focus}{Các lớp tham gia nhiều nhất trong những cặp nhầm lẫn của mô hình được chọn theo accuracy validation. Ô trên đường chéo chính là tỷ lệ nhận đúng của từng lớp.}{0.90}
-\resultfigure{error_examples}{Ảnh test bị dự đoán sai với confidence cao của cùng mô hình.}{0.91}
 
 \begin{thebibliography}{9}
 \addcontentsline{toc}{chapter}{Tài liệu tham khảo}

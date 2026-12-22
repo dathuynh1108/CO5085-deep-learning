@@ -5,7 +5,7 @@
 \input{architectures.tex}
 \CourseReportHeader{CO5085 · E1–E3}
 \newcommand{\resultfigure}[3]{\IfFileExists{notebook-evidence/figures/#1.png}{\begin{figure}[htbp]\centering\includegraphics[width=#3\textwidth]{notebook-evidence/figures/#1.png}\caption{#2}\end{figure}}{}}
-\newcommand{\tablenote}{\par\smallskip{\small Val/Test: accuracy (\%). Tham số đếm từ kiến trúc; $\pm$: SD qua ba seed. Các lượt chạy được liệt kê ở Chương~\ref{chap:ta-lap}; cách đo thời gian ở Chương 1.}\par}
+\newcommand{\tablenote}{\par\smallskip{\small Hai cột Val và Test ghi accuracy trung bình trên ba seed. Dấu $\pm$ chỉ độ lệch chuẩn mẫu.}\par}
 \hypersetup{pdftitle={CO5085 - Bao cao E1-E3},pdfauthor={Huynh Thanh Dat - 2570161}}
 
 \begin{document}
@@ -20,94 +20,101 @@
   {tháng 11 năm 2026}
 
 \CourseAbstract{
-Ba bài tập so sánh các cách phân loại ảnh Fashion-MNIST. E1 dùng softmax, MLP và CNN để khảo sát lợi ích của việc học đặc trưng phi tuyến và khai thác cấu trúc ảnh. E2 so sánh multi-head self-attention tự viết với mô-đun PyTorch, đồng thời thay đổi cách chuyển ảnh thành token. E3 đưa ảnh vào LSTM và GRU theo từng hàng hoặc từng patch, rồi kiểm tra ảnh hưởng của thứ tự token đến kết quả.
+Cùng một ảnh Fashion-MNIST có thể biểu diễn dưới dạng vector 784 chiều, lưới pixel hai chiều hoặc chuỗi các vùng ảnh. Ba bài tập khảo sát cách mô hình khai thác thông tin không gian từ những biểu diễn này. E1 so sánh softmax, MLP và CNN. E2 khảo sát ba cách tạo token cho multi-head self-attention (MSA). E3 so sánh LSTM và GRU khi đọc từng hàng hoặc từng patch của ảnh.
 
-Mỗi cấu hình được huấn luyện từ đầu với ba seed, tổng cộng 45 lượt. CNN của E1 đạt accuracy test trung bình 92,60\%. Trong E2, MSA tự viết dùng CNN-stem đạt 88,68\%. GRU đọc ảnh theo hàng đạt 90,17\%, còn MLP và CNN được huấn luyện riêng trong E3 đạt lần lượt 90,02\% và 92,54\%. Đánh giá cùng checkpoint trên các thứ tự đầu vào khác nhau cho thấy LSTM và GRU nhạy với cách sắp xếp token.
+Qua ba seed, CNN đạt accuracy trung bình cao nhất trên tập test (92,60\% ở E1). Trong E2, với cùng cách tạo token, accuracy trung bình của MSA tự viết và MSA PyTorch chênh nhau nhiều nhất 0,11 điểm phần trăm. Khi giữ nguyên MSA tự viết và thay patch bằng CNN-stem, accuracy tăng từ 86,02\% lên 88,68\%. Trong E3, GRU đọc theo hàng đạt 90,17\%, gần với MLP (90,02\%) dù chỉ dùng khoảng một phần tư số tham số. Cả LSTM và GRU đều giảm accuracy rõ rệt khi thứ tự token lúc đánh giá khác với lúc train.
 }
 
+\begingroup
+\raggedright
 \CourseOverview{
 Dữ liệu & Fashion-MNIST, 10 lớp. Ba bài dùng cùng các tập train, validation và test.\\
 E1 & So sánh softmax, MLP và CNN về độ chính xác, số tham số và lỗi phân loại.\\
-E2 & Đối chiếu hai hiện thực attention trên token theo hàng, theo patch và theo đặc trưng CNN-stem.\\
-E3 & So sánh LSTM, GRU với MLP và CNN. Kiểm tra ảnh hưởng của thứ tự token và gradient đầu vào.\\
+E2 & So sánh MSA tự viết và MSA PyTorch với ba cách tạo token từ hàng ảnh, patch và CNN-stem.\\
+E3 & So sánh LSTM và GRU với MLP và CNN. Khảo sát độ nhạy của dự đoán với thứ tự token và của loss với từng vị trí trong chuỗi.\\
 Phép đo & 15 cấu hình thực nghiệm, mỗi cấu hình dùng ba seed. MLP và CNN được train riêng trong E3.\\
-Kết quả chính & CNN của E1 đạt accuracy test trung bình 92,60\%. GRU đọc theo hàng đạt 90,17\% trong E3.\\
+Kết quả chính & CNN của E1 đạt accuracy test trung bình 92,60\%. GRU đọc theo hàng đạt 90,17\% trong E3.
 }
 
+\endgroup
+\begingroup
+\setstretch{1.02}
+\setlength{\parskip}{0pt}
 \CourseContents
+\endgroup
 
 \chapter{Dữ liệu và quy trình chung}
-\section{Phạm vi bài làm}
-Ba bài dùng cùng dữ liệu Fashion-MNIST để so sánh cách xử lý ảnh của các mô hình. E1 bắt đầu từ softmax và MLP nhận ảnh đã trải phẳng, rồi đối chiếu với CNN xử lý ảnh theo cấu trúc hai chiều. E2 chuyển ảnh thành các token để đưa vào multi-head self-attention (MSA). E3 dùng LSTM và GRU đọc lần lượt từng hàng hoặc từng patch của ảnh. MLP và CNN được train riêng trong E3 để làm baseline. Chuỗi trong bài này là các phần của một ảnh tĩnh, không phải dữ liệu thay đổi theo thời gian.
+\section{Thiết kế thực nghiệm}
+Fashion-MNIST có nhiều kiểu áo với hình dáng tương tự nhau. Khi phân loại các ảnh này, một chi tiết như tay áo có thể xuất hiện ở nhiều vị trí. E1 khảo sát tác dụng của việc dùng chung bộ lọc ở các vị trí khác nhau. E2 cho phép mỗi vùng ảnh kết hợp thông tin từ mọi vùng khác qua attention. Trong E3, thứ tự đọc các vùng ảnh quyết định thông tin nào đi vào trạng thái của mạng hồi quy trước. Mỗi chuỗi ở đây biểu diễn một ảnh tĩnh.
 
-Mỗi cấu hình được huấn luyện ba lần, tương ứng với các seed 42, 43 và 44. Tổng cộng có 45 lượt huấn luyện: 9 lượt cho E1, 18 lượt cho E2 và 18 lượt cho E3. Các bài dùng cùng cách chia dữ liệu và quy tắc chọn checkpoint để so sánh kết quả.
+Cả ba bài dùng cùng cách chia dữ liệu và quy tắc chọn checkpoint. Các mô hình đều khởi tạo ngẫu nhiên, không dùng trọng số pretrained. Mỗi cấu hình chạy với ba seed 42, 43 và 44. Trong tổng số 45 lượt huấn luyện, E1 có 9 lượt, E2 và E3 mỗi bài có 18 lượt.
 
 \section{Tập dữ liệu và cách chia}
 Fashion-MNIST gồm 60.000 ảnh train và 10.000 ảnh test do Zalando Research công bố \cite{fashion}. Mỗi ảnh có kích thước $28\times28$, một kênh xám và thuộc một trong 10 lớp sản phẩm thời trang. Kích thước nhỏ cho phép khảo sát CNN, attention và RNN trên cùng đầu vào.
 
-Từ 60.000 ảnh train, lấy 6.000 ảnh làm validation với seed 2026. Phép chia được thực hiện theo nhãn để mỗi lớp có 5.400 ảnh train và 600 ảnh validation. Tập test có 1.000 ảnh mỗi lớp. Như vậy, ba bài cùng dùng 54.000 ảnh train, cùng một tập validation và cùng tập test. Seed 2026 quyết định ảnh nào thuộc mỗi tập; seed của từng lượt train quyết định khởi tạo trọng số và thứ tự lấy batch.
+Phép chia phân tầng theo nhãn với seed 2026 dành 6.000 ảnh từ tập train gốc cho validation. Mỗi lớp có 5.400 ảnh train, 600 ảnh validation và 1.000 ảnh test. Thay đổi seed huấn luyện chỉ ảnh hưởng đến các yếu tố ngẫu nhiên như trọng số ban đầu, thứ tự lấy batch và dropout. Thành phần từng tập vẫn giữ nguyên.
 
-Giá trị pixel được đưa về $[0,1]$, rồi chuẩn hóa theo $x'=(x-\mu)/\sigma$. Trung bình $\mu$ và độ lệch chuẩn $\sigma$ được tính trên toàn bộ pixel của 54.000 ảnh train, sau đó dùng cho cả validation và test. Không dùng augmentation trong E1–E3. Tập test không tham gia tính thống kê chuẩn hóa hoặc chọn checkpoint.
+Cường độ pixel được đưa về $[0,1]$ rồi chuẩn hóa theo $x'=(x-\mu)/\sigma$. Cả ba tập dùng chung trung bình $\mu=0{,}2858$ và độ lệch chuẩn $\sigma=0{,}3529$ tính trên toàn bộ pixel của 54.000 ảnh train. Cả ba bài đều không dùng augmentation.
 
-Biểu đồ dưới cho thấy trong mỗi tập, các lớp có cùng số ảnh. Phân bố pixel có đỉnh lớn ở mức 0, phù hợp với nền đen trong ảnh minh họa. Thống kê trên tập train là $\mu=0{,}2858$ và $\sigma=0{,}3529$. Sau chuẩn hóa, trung bình gần 0 và độ lệch chuẩn bằng 1. Phép biến đổi dịch và đổi tỷ lệ các giá trị nhưng giữ hình dạng phân bố.
+Nhiều pixel có giá trị 0 do phần nền đen chiếm diện tích lớn trong ảnh. Sau chuẩn hóa, đỉnh này dịch về khoảng $-0{,}81$ theo công thức trên. Hình dạng phân bố vẫn giữ nguyên.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.7\textwidth,trim=0 0 756bp 0,clip]{notebook-evidence/figures/fashion_mnist_data_distribution.png}
 \par\smallskip
 \includegraphics[width=\textwidth,trim=396bp 0 0 0,clip]{notebook-evidence/figures/fashion_mnist_data_distribution.png}
-\caption{Trên: số ảnh train và validation theo lớp với phép chia seed 2026. Dưới: số pixel theo giá trị trước và sau chuẩn hóa, tính trên toàn bộ 54.000 ảnh train.}
+\caption{Số ảnh train và validation theo lớp (trên) và phân bố giá trị pixel của 54.000 ảnh train trước và sau chuẩn hóa (dưới).}
 \end{figure}
 
-Ảnh minh họa gồm một ảnh train của mỗi lớp, chọn ngẫu nhiên với seed 2026. Ảnh chỉ có một kênh xám và ít chi tiết nhỏ. Các kiểu áo như T-shirt/top, Pullover, Coat và Shirt có thể có đường bao gần nhau; đây cũng là những lớp thường bị nhầm trong các kết quả phân loại bên dưới.
+Ở độ phân giải $28\times28$, các chi tiết nhỏ như cổ áo khó phân biệt. Một số ảnh thuộc các lớp T-shirt/top, Pullover, Coat và Shirt có đường viền khá giống nhau. Phần phân tích lỗi sẽ đối chiếu nhận xét này với các cặp nhãn thường bị nhầm.
 
 \resultfigure{fashion_mnist_training_examples}{Mỗi lớp một ảnh Fashion-MNIST từ tập train, chọn ngẫu nhiên với seed 2026.}{1.0}
 \clearpage
 
 \section{Huấn luyện và chỉ số đánh giá}
-Mỗi mô hình xuất logits $z\in\R^{10}$, tức mười điểm số ứng với mười lớp. Softmax chuyển các điểm số thành xác suất $p_k$ của từng lớp. Huấn luyện dùng cross-entropy: loss lớn khi mô hình gán xác suất thấp cho nhãn đúng $y$.
+Mỗi mô hình trả về mười logits $z\in\R^{10}$. Softmax cho xác suất $p_k=\exp(z_k)/\sum_j\exp(z_j)$ của lớp $k$. Với nhãn đúng $y$, cross-entropy (CE) bằng $-\log p_y$. Viết theo logits, loss và đạo hàm của nó có dạng
 \begin{equation}
 \ell(z,y)=-z_y+\log\sum_{k=1}^{10}\exp(z_k),
 \qquad \frac{\partial\ell}{\partial z_k}=p_k-\mathbf{1}[k=y].
 \end{equation}
-Cross-entropy được tính trực tiếp từ logits bằng log-softmax ổn định số. Softmax chỉ được dùng khi cần xác suất để trình bày dự đoán.
+Khi $p_y$ nhỏ, đạo hàm theo $z_y$ gần $-1$, còn đạo hàm theo logit của mỗi lớp sai bằng xác suất mô hình gán cho lớp đó. Trong vòng lặp huấn luyện, hàm cross-entropy của PyTorch nhận trực tiếp logits và tính log-softmax để bảo đảm ổn định số.
 
 \begin{table}[htbp]\centering
 \begin{tabularx}{\textwidth}{@{}lX@{}}\toprule
 Tham số & Giá trị\\\midrule
 Optimizer & AdamW, weight decay $10^{-4}$\\
-Số epoch và batch size & 30 epoch; 256 ảnh/batch; không dừng sớm\\
-Learning rate & E1/E3: $10^{-3}$; E2: $3\times10^{-4}$\\
+Số epoch và batch size & 30 epoch, 256 ảnh/batch, không dừng sớm\\
+Learning rate ban đầu & $10^{-3}$ cho E1 và E3, $3\times10^{-4}$ cho E2\\
 Lịch learning rate & Giảm theo cosine đến 1\% giá trị ban đầu\\
 Gradient clipping & Giới hạn chuẩn gradient toàn mô hình ở 1\\
-Kiểu tính toán & FP32; không dùng AMP, TF32 hoặc compile\\
+Kiểu tính toán & FP32, không dùng AMP, TF32 hoặc compile\\
 Seed huấn luyện & 42, 43 và 44\\
-Chọn checkpoint & Accuracy validation cao nhất; nếu bằng nhau, chọn CE thấp hơn\\\bottomrule
+Chọn checkpoint & Ưu tiên accuracy cao nhất trên validation, sau đó xét CE thấp nhất nếu accuracy bằng nhau\\\bottomrule
 \end{tabularx}
-\caption{Thiết lập huấn luyện dùng chung cho E1–E3.}
+\caption{Thiết lập huấn luyện dùng chung cho E1–E3.}\label{tab:settings}
 \end{table}
 
-Mọi mô hình đều train đủ 30 epoch với cùng batch size. AdamW cập nhật trọng số, còn weight decay hạn chế trọng số tăng quá lớn. Learning rate giảm theo cosine để các bước cập nhật nhỏ dần về cuối. Gradient clipping giới hạn độ lớn của gradient trước khi cập nhật. Learning rate được giữ giống nhau trong từng bài; báo cáo so sánh các mô hình theo thiết lập chung này, không tìm learning rate tốt nhất riêng cho từng mô hình.
+Với mỗi batch, mô hình tính logits và CE. Sau bước lan truyền ngược, gradient được giới hạn chuẩn trước khi AdamW cập nhật trọng số. Các mô hình trong cùng bài dùng chung lịch learning rate.
 
-Sau mỗi epoch, mô hình được đánh giá trên validation. Bộ trọng số có accuracy validation cao nhất được lưu làm checkpoint; nếu accuracy bằng nhau thì chọn CE thấp hơn. Train vẫn tiếp tục đủ 30 epoch, nên checkpoint được chọn có thể nằm trước epoch cuối. Chỉ sau khi chốt các cấu hình và hoàn tất train, checkpoint đã chọn mới được đánh giá trên test.
+Sau mỗi epoch, mô hình được đánh giá trên validation để chọn checkpoint theo Bảng~\ref{tab:settings}. Trong từng bài, mọi cấu hình đều hoàn tất huấn luyện và chọn checkpoint trước khi đánh giá trên test.
 
-Accuracy là tỷ lệ ảnh được phân loại đúng. Macro-F1 tính F1 riêng cho từng lớp rồi lấy trung bình, giúp các lớp có vai trò ngang nhau trong chỉ số chung. Confusion matrix cho biết ảnh của từng lớp bị nhầm sang lớp nào; recall của một lớp là tỷ lệ ảnh lớp đó được nhận đúng. Các ảnh sai có confidence cao được xem thêm để nhận diện lỗi mà mô hình vẫn dự đoán tự tin.
+Accuracy là tỷ lệ ảnh được phân loại đúng. Với từng lớp, recall là tỷ lệ nhận đúng trong số ảnh thuộc lớp đó. Precision là tỷ lệ đúng trong số dự đoán thuộc lớp đó. Macro-F1 là trung bình trên mười lớp của F1, tức trung bình điều hòa giữa precision và recall.
 
-Bảng kết quả ghi trung bình và độ lệch chuẩn mẫu qua ba seed. Đường cong học, confusion matrix và ảnh dự đoán sai dùng seed 42.
+Confusion matrix, ảnh dự đoán sai và đường cong học minh họa kết quả ở seed 42.
 
-Chi phí được so sánh bằng số tham số và thời gian train mỗi epoch. Phép đo bao gồm tải batch và cập nhật trọng số; GPU được đồng bộ trước và sau khi đo để tính đúng thời gian thực thi. Với mỗi lượt, lấy trung vị từ epoch thứ hai trở đi để giảm ảnh hưởng của lần khởi tạo đầu tiên, rồi lấy trung bình qua ba seed. Các kết quả cho biết hiệu quả trong 30 epoch đã chọn.
+Thời gian train gồm tải batch, tính toán và cập nhật trọng số. GPU được đồng bộ trước và sau khi đo. Mỗi lượt lấy trung vị thời gian từ epoch 2 đến 30 để giảm ảnh hưởng của khởi tạo, sau đó lấy trung bình qua ba seed.
 
-\chapter{E1: Softmax, MLP và CNN}
+\chapter{E1 — Softmax, MLP và CNN}
 \section{Ba bộ phân loại}
 Softmax và MLP đều trải phẳng ảnh thành vector $x\in\R^{784}$. Bộ phân loại softmax tính logits bằng một phép biến đổi tuyến tính $z=Wx+b$. Với hai lớp $i,j$, ranh giới $z_i=z_j$ là một siêu phẳng. Vì không có tầng ẩn, mô hình chỉ học trọng số trực tiếp từ pixel đến lớp.
 
-MLP dùng cùng vector ảnh nhưng thêm hai tầng ẩn với ReLU để học các quan hệ phi tuyến giữa pixel:
+MLP thêm hai tầng ẩn với ReLU để học quan hệ phi tuyến giữa các pixel. Nếu lược bỏ dropout khi suy luận, các phép tính có dạng
 \begin{equation}
 h_1=\operatorname{ReLU}(W_1x+b_1),\qquad
 h_2=\operatorname{ReLU}(W_2h_1+b_2),\qquad z=W_3h_2+b_3.
 \end{equation}
-Dropout tạm đặt một phần giá trị tầng ẩn về 0 khi train, giúp mô hình bớt phụ thuộc vào một nhóm đặc trưng cố định. Phép flatten vẫn giữ mọi pixel, nhưng fully connected không khai thác riêng việc hai pixel nằm cạnh nhau trên ảnh.
+Khi train, dropout đặt từng phần tử của mỗi tầng ẩn về 0 với xác suất 0,2. Việc trải phẳng ảnh vẫn giữ đủ giá trị pixel, nhưng mỗi vị trí có bộ trọng số riêng ở tầng fully connected đầu tiên.
 
-CNN xử lý các vùng nhỏ trên ảnh. Mỗi kernel $3\times3$ dùng cùng một bộ trọng số ở nhiều vị trí, nhờ đó có thể nhận ra cùng một dạng đặc trưng ở các vùng khác nhau. Padding 1 giữ kích thước ảnh qua convolution. Max pooling lấy giá trị lớn nhất trong mỗi vùng $2\times2$ để giảm kích thước. Hình~\ref{fig:e1-architecture} cho thấy dữ liệu đi qua ba mô hình; bảng dưới liệt kê các lớp.
+CNN dùng chung một kernel $3\times3$ khi quét qua nhiều vị trí. Nhờ đó, một bộ lọc học cách nhận diện đường viền ở một vùng ảnh cũng có thể phát hiện đường viền tương tự ở vùng khác. Padding 1 giữ nguyên kích thước qua mỗi convolution. Max pooling lấy giá trị lớn nhất trong từng vùng $2\times2$ để giảm một nửa chiều cao và chiều rộng (Hình~\ref{fig:e1-architecture}).
 
 \ExerciseOneArchitecture
 
@@ -115,69 +122,67 @@ CNN xử lý các vùng nhỏ trên ảnh. Mỗi kernel $3\times3$ dùng cùng m
 \begin{tabularx}{\textwidth}{@{}lX@{}}\toprule
 Mô hình & Các lớp theo thứ tự\\\midrule
 Softmax & Flatten $784\to10$\\
-MLP & Flatten; $784\to256$; ReLU; dropout 0,2; $256\to128$; ReLU; dropout 0,2; $128\to10$\\
-CNN & Conv $1\to32$, kernel $3$, padding $1$; BN; ReLU; pool $2$; Conv $32\to64$ tương tự; pool $2$; flatten; $3136\to128$; ReLU; dropout 0,2; $128\to10$\\\bottomrule
+MLP & Flatten, $784\to256$, ReLU, dropout 0,2, $256\to128$, ReLU, dropout 0,2, $128\to10$\\
+CNN & Conv $1\to32$, kernel $3$, padding $1$, BN, ReLU, pool $2$, Conv $32\to64$ tương tự, pool $2$, flatten, $3136\to128$, ReLU, dropout 0,2, $128\to10$\\\bottomrule
 \end{tabularx}
 \caption{Kiến trúc E1. Conv không dùng bias vì sau đó có batch normalization.}
 \end{table}
 
-Hai phép pooling đưa ảnh $28\to14\to7$, vì vậy head CNN nhận $64\times7\times7=3136$ giá trị. Với một lớp Linear $d_{in}\to d_{out}$ có bias, số tham số là $d_{in}d_{out}+d_{out}$. Ví dụ softmax có $784\times10+10=7.850$ tham số. Số tham số của các mô hình gồm cả hệ số affine của batch normalization; các thống kê trung bình và phương sai tích lũy không phải tham số được học.
+Sau hai lần pooling, mỗi chiều giảm từ 28 xuống 14 rồi còn 7. Lớp Linear đầu tiên của CNN nhận $64\times7\times7=3136$ giá trị. Với bias, lớp Linear $d_{in}\to d_{out}$ có $(d_{in}+1)d_{out}$ tham số. Riêng lớp $3136\to128$ đã có 401.536 tham số, chiếm khoảng 95\% tổng số tham số của CNN. Phép đếm tính cả hệ số affine của batch normalization và loại trừ các thống kê tích lũy.
 
 \section{Kết quả và phân tích lỗi}
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/e1_table.tex}
 \caption{Kết quả E1 qua ba seed 42, 43 và 44.}
-\end{table}
 \tablenote
+\end{table}
 
 \subsection{Accuracy, macro-F1 và loss của ba mô hình}
-Softmax, MLP và CNN lần lượt đạt accuracy test 84,60\%, 89,85\% và 92,60\%. Các tầng ẩn của MLP biểu diễn quan hệ phi tuyến giữa pixel. CNN học đặc trưng từ các vùng lân cận và cũng có nhiều tham số hơn, vì vậy chênh lệch accuracy phản ánh cả kiến trúc và dung lượng mô hình.
+Trên tập test, accuracy tăng từ 84,60\% với softmax lên 89,85\% với MLP và 92,60\% với CNN. Macro-F1 cũng tăng tương ứng từ 0,8443 lên 0,8983 và 0,9259. MLP cải thiện 5,25 điểm phần trăm dù vẫn nhận cùng vector pixel như softmax. CNN tăng thêm 2,75 điểm phần trăm so với MLP, nhưng cũng có nhiều tham số hơn nên khó tách riêng đóng góp của convolution.
 
-Macro-F1 trung bình của softmax, MLP và CNN lần lượt là 0,8443, 0,8983 và 0,9259. Ở epoch cuối, accuracy train/validation của CNN là 99,51\%/92,96\%. CE train/validation tương ứng 0,0188/0,2932, so với 0,1398/0,2879 của MLP và 0,3668/0,4059 của softmax. Khoảng cách train–validation ở CNN cho thấy dấu hiệu overfitting. Ba checkpoint CNN được chọn tại các epoch 30, 28, 26, theo thứ tự seed 42, 43 và 44.
+Ở epoch cuối, CNN đạt accuracy 99,51\% trên train và 92,96\% trên validation. CE tương ứng là 0,0188 và 0,2932, so với 0,1398 và 0,2879 của MLP, 0,3668 và 0,4059 của softmax. Khoảng cách lớn giữa hai tập ở CNN cho thấy dấu hiệu overfitting. CNN nhận đúng nhiều ảnh hơn MLP trên validation nhưng CE cao hơn một chút vì CE còn phụ thuộc vào xác suất gán cho nhãn đúng. Với các seed 42, 43 và 44, checkpoint CNN được chọn lần lượt ở epoch 30, 28 và 26.
 
 \subsection{Các lỗi thường gặp}
-Lớp Shirt có recall thấp nhất (76,2\%). Hai hướng nhầm lẫn nhiều nhất gồm 95 ảnh Shirt bị nhận thành T-shirt/top và 79 ảnh T-shirt/top bị nhận thành Shirt. Các ảnh lỗi có độ tin cậy cao cho thấy xác suất dự đoán lớn vẫn có thể đi cùng nhãn sai.
+Ở seed 42, softmax nhận nhầm 170 ảnh Shirt thành T-shirt/top. Với CNN, số ảnh nhầm theo hướng này giảm còn 95, còn chiều ngược lại có 79 ảnh. Shirt vẫn là lớp có recall thấp nhất của CNN (76,2\%). Như vậy, dù CNN giảm được nhiều lỗi, hai kiểu áo này vẫn là cặp dễ nhầm nhất.
 
 \subsection{Chi phí huấn luyện}
-Thời gian mỗi epoch trung bình của softmax, MLP và CNN là 0,77, 0,83 và 0,97 giây. Tổng thời gian train của chín lượt là 233 giây, đo từ các bước tải batch và cập nhật trọng số. Số tham số và thời gian còn phụ thuộc loại phép tính và cách GPU thực thi.
+Trong chín lượt huấn luyện, tổng thời gian train là 233 giây. Mỗi epoch của softmax, MLP và CNN lần lượt mất 0,77, 0,83 và 0,97 giây. So với MLP, CNN có gần 1,8 lần số tham số nhưng chỉ mất thêm 0,14 giây mỗi epoch trên GPU dùng trong thí nghiệm.
 
 \resultfigure{e1_comparison_ce}{CE train và validation của ba mô hình E1 ở seed 42.}{0.88}
 \resultfigure{e1_comparison_accuracy}{Accuracy train và validation của ba mô hình E1 ở seed 42.}{0.88}
-\resultfigure{e1_cnn_confusion}{Confusion matrix test của CNN ở seed 42; mỗi hàng có 1.000 ảnh, các ô ghi số ảnh.}{0.9}
+\resultfigure{e1_cnn_confusion}{Confusion matrix test của CNN ở seed 42, mỗi hàng có 1.000 ảnh, các ô ghi số ảnh.}{0.9}
 \resultfigure{e1_cnn_mistakes}{Tám dự đoán sai có confidence cao nhất của CNN trên tập test ở seed 42.}{0.95}
 
-\chapter{E2: MSA và cách lấy token}
+\chapter{E2 — MSA và cách lấy token}
 \section{Hiện thực attention}
-Self-attention cho phép mỗi token kết hợp thông tin từ các token khác trong cùng ảnh. Đầu vào là tensor $X\in\R^{B\times N\times d}$, trong đó $B$ là batch size, $N$ là số token và $d$ là số chiều của mỗi token. Mỗi head biến đổi đầu vào thành query $Q$, key $K$ và value $V$. Bỏ chỉ số batch để gọn, attention của một head được tính như sau \cite{attention}:
+Với self-attention, mỗi token có thể kết hợp thông tin từ mọi token trong cùng ảnh. Đầu vào $X\in\R^{B\times N\times d}$ gồm $B$ ảnh, mỗi ảnh có $N$ token, mỗi token có $d$ chiều. Xét một ảnh và một head, ba phép chiếu tạo query $Q$, key $K$ và value $V$. Đầu ra $O$ của head được tính theo công thức \cite{attention}
 \begin{equation}
 Q=XW_Q,\quad K=XW_K,\quad V=XW_V,\qquad
 A=\operatorname{softmax}_{\text{hàng}}\left(\frac{QK^\top}{\sqrt{d_h}}\right),\quad O=AV.
 \end{equation}
-Mỗi phần tử của $QK^\top$ là điểm số giữa một query và một key. Phép chia cho $\sqrt{d_h}$, với $d_h$ là số chiều mỗi head, giữ điểm số không tăng quá lớn khi số chiều tăng. Softmax biến các điểm số thành trọng số có tổng bằng 1 theo chiều key. Cuối cùng, $O=AV$ lấy tổng có trọng số của các value. Nhờ đó, đầu ra của một token có thể sử dụng thông tin ở mọi vị trí trên ảnh.
+Phần tử $(i,j)$ của $QK^\top$ là tích vô hướng giữa query của token $i$ và key của token $j$. Nếu các thành phần độc lập, có trung bình 0 và phương sai 1, phương sai của tích vô hướng bằng số chiều $d_h$ của head. Chia cho $\sqrt{d_h}$ giúp hạn chế hiện tượng softmax bão hòa khi $d_h$ lớn. Sau softmax, mỗi hàng của $A$ có tổng bằng 1. Token $i$ nhận tổng có trọng số $\sum_j A_{ij}V_j$.
 
 Trong bài này, $d=64$ và có bốn head nên $d_h=16$. Mỗi head dùng các phép chiếu riêng để tính attention. Kết quả các head được ghép lại rồi qua phép chiếu đầu ra để trở về số chiều ban đầu. Bias có trong mô hình nhưng được lược khỏi công thức để dễ đọc.
 
-Bản MSA tự viết gồm các phép Linear, tách head, nhân ma trận, softmax, dropout và ghép head. Các phép tính attention được thực hiện trực tiếp bằng những thao tác này.
+Bản tự viết dùng một lớp Linear để tính đồng thời $Q,K,V$ rồi tách bốn head. Mỗi head tính ma trận attention bằng phép nhân ma trận và softmax. Khi train, dropout được áp dụng lên các trọng số attention trước khi nhân với $V$ (Hình~\ref{fig:e2-manual-msa}).
 
-Bản đối chiếu dùng multi-head attention của PyTorch. Với mỗi seed, hai phiên bản bắt đầu từ cùng trọng số, từ tokenizer đến MSA và head phân loại. Cách ghép cặp này giúp so sánh hai cách hiện thực attention trên cùng điểm xuất phát. Khi train, dropout và các kernel khác nhau vẫn có thể dẫn đến quá trình cập nhật khác nhau.
-
-Hình~\ref{fig:e2-manual-msa} trình bày thứ tự các phép tính trong MSA tự viết. Phép chiếu QKV được tính chung trước khi tách bốn head; mỗi head tính softmax riêng. Sau khi ghép head, output projection tạo đầu ra cuối cùng của khối MSA.
+Bản đối chiếu dùng \code{nn.MultiheadAttention} của PyTorch. Với cùng tokenizer và seed, hai bản khởi đầu từ cùng bộ trọng số, kể cả các phép chiếu trong MSA. Trong quá trình train, mặt nạ dropout và cách GPU thực hiện phép tính có thể khác nhau nên các bước cập nhật sau đó vẫn có thể cho kết quả khác nhau.
 
 \ExerciseTwoAttention
 
-\section{Ba cách tokenization}
+\section{Biểu diễn ảnh bằng token}
 Tokenization là bước chuyển ảnh thành các vector để đưa vào attention. Ba cách dưới đây khác nhau ở phần ảnh mà mỗi token chứa và ở việc có học đặc trưng cục bộ trước attention hay không.
 \begin{table}[htbp]\centering
 \begin{tabularx}{\textwidth}{@{}lrrX@{}}\toprule
 Cách chia & $N$ & Đầu vào/token & Phép tạo embedding\\\midrule
 Hàng & 28 & 28 & Linear $28\to64$\\
 Patch $4\times4$ & 49 & 16 & Unfold không chồng lấp, Linear $16\to64$\\
-CNN-stem & 49 & 64 & Hai Conv stride 2: $1\to32\to64$, BN/ReLU; flatten spatial\\\bottomrule
+CNN-stem & 49 & 64 & Hai Conv $1\to32\to64$ với stride 2, BN và ReLU. Mỗi vị trí tạo một token.\\\bottomrule
 \end{tabularx}
 \caption{Tokenization của E2 trên ảnh $1\times28\times28$.}
 \end{table}
 
-Với token hàng, mỗi vector chứa các pixel của một hàng ảnh. Với token patch, ảnh được chia thành các ô $4\times4$ không chồng lấp; các ô được đọc từ trái sang phải rồi xuống hàng tiếp theo. Hai cách này đưa pixel trực tiếp qua Linear để tạo embedding.
+Hai cách đầu dùng Linear để chiếu trực tiếp các pixel của một hàng hoặc một patch thành vector 64 chiều. Các patch $4\times4$ không chồng lấp và được đọc từ trái sang phải, từ trên xuống dưới.
 
 CNN-stem xử lý ảnh bằng convolution trước, tạo feature map $64\times7\times7$. Mỗi vị trí trên feature map trở thành một token chứa đặc trưng cục bộ đã học. Stem cũng được train từ đầu, vì vậy cách này cần thêm tham số và phép tính.
 
@@ -185,45 +190,46 @@ Hình~\ref{fig:e2-tokenizers} cho thấy ba cách chuyển cùng một ảnh th�
 
 \ExerciseTwoTokenizers
 
-Positional embedding được học và cộng vào từng token để đánh dấu vị trí trên ảnh. Nếu chỉ dùng attention rồi mean pooling, mô hình không phân biệt được hai chuỗi chỉ khác thứ tự các token. Positional embedding bổ sung thông tin còn thiếu này.
+Khi thiếu thông tin vị trí, hoán vị các token đầu vào sẽ hoán vị tương ứng đầu ra của self-attention. Mean pooling sau đó cho cùng một vector. Để mô hình phân biệt được các cách sắp xếp khác nhau, mỗi vị trí có một positional embedding học được và cộng vào token tại vị trí đó.
 
 Sau bước tạo token, mỗi cấu hình dùng hai encoder block dạng pre-LN. Đầu ra đi qua LayerNorm, mean pooling và Linear $64\to10$ để phân loại. Mô hình không dùng CLS token. Mỗi block tính
 \begin{align}
 U &= X+\operatorname{Dropout}(\operatorname{MSA}(\operatorname{LN}(X))),\\
 Y &= U+\operatorname{FFN}(\operatorname{LN}(U)),
 \end{align}
-trong đó FFN là $64\to128\to64$ với GELU và dropout 0,1. $\operatorname{LN}$ là LayerNorm, được đặt trước MSA và FFN. Hai phép cộng giữ đường truyền trực tiếp từ đầu vào bên cạnh kết quả biến đổi của mỗi nhánh; đây là residual connection. Attention không dùng causal mask vì mô hình được phép sử dụng toàn bộ ảnh để phân loại.
+trong đó FFN gồm hai lớp Linear $64\to128\to64$ với GELU và dropout 0,1. LayerNorm ($\operatorname{LN}$) đứng trước MSA và FFN. Mỗi phép cộng residual giữ một đường truyền trực tiếp từ đầu vào đến đầu ra của nhánh. Do bài toán phân loại cho phép quan sát toàn bộ ảnh, attention không dùng causal mask.
 
 Hình~\ref{fig:e2-encoder} đặt encoder block trong mô hình phân loại hoàn chỉnh. Hai block có cùng cấu trúc nhưng không dùng chung trọng số. Mean pooling lấy trung bình theo chiều token để tạo một vector 64 chiều cho lớp phân loại cuối.
 
 \ExerciseTwoEncoder
 
+\clearpage
 \section{So sánh attention và tokenization}
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/e2_table.tex}
-\caption{Sáu cấu hình E2. Manual và PyTorch của cùng tokenizer có cùng số tham số.}
-\end{table}
+\caption{Kết quả E2 với ba cách tạo token và hai cách cài đặt MSA.}
 \tablenote
+\end{table}
 
 \subsection{Hai cách hiện thực MSA}
-Với mỗi tokenizer, bản tự viết được so sánh với bản PyTorch. Các phần còn lại của mô hình và cách train được giữ giống nhau. Mục đích là xem việc thay cách hiện thực MSA ảnh hưởng thế nào đến accuracy và thời gian train.
+Với mỗi tokenizer, chênh lệch được tính bằng cách lấy kết quả của PyTorch trừ kết quả của bản tự viết ở cùng seed, sau đó lấy trung bình trên ba seed.
 
-Hai bản có accuracy trung bình gần nhau ở cả ba tokenizer. Bảng dưới lấy kết quả PyTorch trừ kết quả tự viết ở từng seed, rồi tính trung bình và SD. Giá trị tuyệt đối lớn nhất của chênh lệch accuracy trung bình là 0,11 điểm phần trăm.
+Chênh lệch accuracy lớn nhất là 0,11 điểm phần trăm với CNN-stem, nhỏ hơn độ lệch chuẩn của chênh lệch qua ba seed (0,28 điểm phần trăm). Kết quả này chưa đủ để kết luận bản PyTorch phân loại tốt hơn.
 
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/e2_backend_table.tex}
-\caption{So sánh hai cách hiện thực MSA qua ba seed. $\Delta$ là PyTorch trừ bản tự viết, ghi trung bình $\pm$ SD; đpt là điểm phần trăm. Cột GPU peak ghi trung bình bộ nhớ tensor lớn nhất khi train, theo thứ tự tự viết / PyTorch.}
+\caption{Chênh lệch trung bình $\pm$ độ lệch chuẩn qua ba seed. Accuracy tính bằng điểm phần trăm (đpt). Cột GPU peak ghi mức bộ nhớ đỉnh trung bình của tensor khi train theo thứ tự bản tự viết và PyTorch.}
 \end{table}
 
-Bảng ghi thời gian của toàn bộ mô hình, gồm tokenizer và FFN. GPU peak là bộ nhớ tensor đã cấp phát lớn nhất khi train. Với MSA tự viết, các bản dùng hàng, patch và CNN-stem cần lần lượt 1,28, 1,44 và 1,37 giây/epoch.
+Với cả ba cách tạo token, bản PyTorch dùng ít bộ nhớ đỉnh hơn nhưng mất thêm 0,022 đến 0,031 giây mỗi epoch. Chênh lệch bộ nhớ rõ nhất ở patch và CNN-stem, khoảng 37 MiB cho mỗi cách. Thời gian đo bao gồm cả tokenizer và FFN.
 
 \subsection{Ba cách tạo token}
-CNN-stem đạt accuracy test 88,68\% với MSA tự viết và 88,79\% với PyTorch. Với MSA tự viết, các bản dùng hàng và patch đạt 87,96\% và 86,02\%. CNN-stem bổ sung đặc trưng cục bộ trước attention và có nhiều tham số hơn hai cách chiếu trực tiếp pixel.
+Với MSA tự viết, CNN-stem đạt accuracy 88,68\% trên test, cao hơn cách đọc theo hàng (87,96\%) và patch (86,02\%). Cùng tạo 49 token, CNN-stem và patch chênh nhau 2,66 điểm phần trăm. CNN-stem học đặc trưng cục bộ trước attention và có thêm 17.824 tham số so với patch. Thứ tự xếp hạng vẫn giữ nguyên khi chuyển sang MSA PyTorch.
 
-Attention tính điểm cho mọi cặp token. Với patch, số cặp token gấp $49^2/28^2\approx3,06$ lần bản hàng. Thời gian đo còn bao gồm phép chiếu, FFN và CNN-stem. Kết quả so sánh giới hạn ở mô hình nhỏ được huấn luyện từ đầu trong 30 epoch.
+Khi chuyển từ hàng sang patch, số cặp token mà mỗi head xử lý tăng $49^2/28^2\approx3{,}06$ lần. Tuy nhiên, thời gian mỗi epoch của bản tự viết chỉ tăng từ 1,28 lên 1,44 giây vì tính điểm attention chỉ là một phần trong toàn bộ quá trình train.
 
 \subsection{CE train/validation và lỗi theo lớp}
-Ở epoch cuối, CE train/validation trung bình của bản tự viết là 0,2565/0,3172 với CNN-stem và 0,3541/0,3721 với patch. Với CNN-stem ở seed 42, CE ở epoch cuối là 0,2556/0,3198 cho bản tự viết và 0,2552/0,3137 cho PyTorch. Các đường cong cho thấy tiến trình trên train và validation đến hết ngân sách huấn luyện.
+Ở epoch cuối, CE trung bình của MSA tự viết dùng CNN-stem là 0,2565 trên train và 0,3172 trên validation. Với patch, các giá trị tương ứng là 0,3541 và 0,3721. CNN-stem có khoảng cách CE giữa hai tập lớn hơn nhưng vẫn đạt CE thấp hơn trên cả hai tập.
 
 \resultfigure{e2_cnn_train_validation_ce}{CE train và validation của MSA tự viết và MSA PyTorch dùng CNN-stem ở seed 42.}{0.95}
 
@@ -231,23 +237,21 @@ Trong confusion matrix của MSA tự viết với CNN-stem ở seed 42, lớp S
 
 \resultfigure{e2_comparison_ce}{Validation CE của sáu cấu hình E2 ở seed 42.}{0.9}
 \resultfigure{e2_comparison_accuracy}{Validation accuracy của sáu cấu hình E2 ở seed 42.}{0.9}
-\resultfigure{e2_cnn_manual_confusion}{Confusion matrix test của MSA tự viết dùng CNN-stem ở seed 42; các ô ghi số ảnh.}{0.9}
+\resultfigure{e2_cnn_manual_confusion}{Confusion matrix test của MSA tự viết dùng CNN-stem ở seed 42, các ô ghi số ảnh.}{0.9}
 \resultfigure{e2_cnn_manual_mistakes}{Tám dự đoán sai có confidence cao nhất của MSA tự viết dùng CNN-stem trên tập test ở seed 42.}{0.95}
 
-\chapter{E3: LSTM/GRU trên chuỗi ảnh}
+\chapter{E3 — LSTM/GRU trên chuỗi ảnh}
 \section{Biểu diễn ảnh và kiến trúc}
-LSTM và GRU nhận từng phần của ảnh theo thứ tự. Với cách đọc theo hàng, mô hình nhận hàng trên cùng trước, rồi lần lượt đến hàng dưới cùng: chuỗi có $T=28$ bước, mỗi bước chứa $D=28$ pixel. Với patch $4\times4$, các ô được đọc từ trái sang phải rồi xuống hàng tiếp theo, tạo chuỗi $T=49,D=16$. Pixel được đưa trực tiếp vào RNN, không qua embedding học được.
+Khi đọc theo hàng từ trên xuống dưới, LSTM và GRU nhận chuỗi $T=28$ bước, mỗi bước gồm $D=28$ pixel. Khi đọc theo patch $4\times4$ từ trái sang phải rồi xuống hàng, chuỗi có $T=49$ bước và $D=16$ pixel mỗi bước. Cả hai cách đều đưa trực tiếp pixel đã chuẩn hóa vào mạng hồi quy.
 
-Cả LSTM và GRU đều có một tầng, chỉ đọc theo một chiều và dùng hidden size $H=128$. Hidden state là vector được cập nhật sau mỗi token để mang thông tin từ các token đã đọc. Trạng thái ban đầu bằng zero. Sau token cuối, hidden state đi qua dropout 0,1 rồi Linear $128\to10$ để phân loại ảnh.
+Mỗi mạng có một tầng, đọc theo một chiều và khởi tạo mọi trạng thái bằng 0. Sau mỗi token, mạng cập nhật vector trạng thái ẩn (hidden state) có $H=128$ chiều. Trạng thái ẩn cuối cùng đi qua dropout 0,1 rồi lớp Linear $128\to10$ để dự đoán nhãn ảnh.
 
-Token hàng chứa trọn một hàng ảnh, còn token patch chỉ chứa một vùng nhỏ. Do đó, khi đổi cách đọc, cả nội dung mỗi token lẫn số bước xử lý đều thay đổi.
-
-Hình~\ref{fig:e3-architecture} cho thấy mô hình xử lý lần lượt các token. Mọi bước dùng chung trọng số và hidden size 128. LSTM truyền cả hidden state và cell state sang bước tiếp theo; GRU chỉ dùng hidden state. Các gate quyết định giữ bao nhiêu thông tin cũ và thêm bao nhiêu thông tin mới.
+Các bước trong Hình~\ref{fig:e3-architecture} dùng chung trọng số. GRU truyền trạng thái ẩn sang bước kế tiếp. LSTM còn truyền thêm trạng thái bộ nhớ (cell state).
 
 \ExerciseThreeArchitecture
 
-\section{Các phương trình được sử dụng}
-Tại bước $t$, LSTM nhận token $x_t$ và trạng thái từ bước trước. Đặt $a_t=W_xx_t+W_hh_{t-1}+b$ rồi tách thành bốn phần \cite{pytorch-lstm}:
+\section{Cơ chế cập nhật trạng thái của LSTM và GRU}
+Tại bước $t$, LSTM kết hợp token $x_t$ và trạng thái ẩn $h_{t-1}$ thành $a_t=W_xx_t+W_hh_{t-1}+b$. Bốn phần của $a_t$ xác định ba cổng và thông tin mới đưa vào bộ nhớ theo các phương trình \cite{pytorch-lstm}
 \begin{align}
 i_t&=\sigma(a_t^i),& f_t&=\sigma(a_t^f),& g_t&=\tanh(a_t^g),& o_t&=\sigma(a_t^o),\\
 c_t&=f_t\odot c_{t-1}+i_t\odot g_t,&&
@@ -255,9 +259,9 @@ h_t=o_t\odot\tanh(c_t).
 \end{align}
 Trong các phương trình, $\sigma$ là sigmoid, $\tanh$ là hyperbolic tangent và $\odot$ là phép nhân theo từng phần tử. Forget gate $f_t$ quyết định phần cell state cũ $c_{t-1}$ được giữ lại. Input gate $i_t$ quyết định phần thông tin mới $g_t$ được thêm vào. Output gate $o_t$ điều tiết thông tin từ cell state $c_t$ sang hidden state $h_t$.
 
-Cell state tạo một đường truyền trực tiếp từ bước trước đến bước sau. Trên đường này, đạo hàm theo cell state trước là $f_t$; qua nhiều bước, đạo hàm chứa tích các forget gate. Các giá trị gần 1 giúp gradient truyền qua đường này. Tuy vậy, toàn bộ gradient còn đi qua các gate và hidden state, nên cơ chế đó không bảo đảm gradient luôn được giữ nguyên.
+Xét riêng đường truyền trực tiếp từ $c_{t-1}$ đến $c_t$, gradient ở mỗi thành phần được nhân với giá trị tương ứng của $f_t$. Qua nhiều bước, các hệ số này nhân với nhau. Nếu chúng gần 1, gradient có thể truyền xa mà ít suy giảm. Gradient toàn phần còn phụ thuộc vào những đường truyền qua các cổng và trạng thái ẩn.
 
-GRU dùng reset gate $r_t$, update gate $z_t$ và trạng thái ứng viên $n_t$. Các phương trình trong mô hình tuân theo cách định nghĩa của PyTorch \cite{pytorch-gru}:
+GRU dùng reset gate $r_t$, update gate $z_t$ và trạng thái ứng viên $n_t$. Theo cách cài đặt của PyTorch \cite{pytorch-gru}, trạng thái ẩn được cập nhật như sau
 \begin{align}
 r_t &=\sigma(W_{ir}x_t+b_{ir}+W_{hr}h_{t-1}+b_{hr}),\\
 z_t &=\sigma(W_{iz}x_t+b_{iz}+W_{hz}h_{t-1}+b_{hz}),\\
@@ -270,63 +274,64 @@ GRU chỉ dùng hidden state, trong khi LSTM có thêm cell state. GRU tính ba 
 
 PyTorch lưu hai vector bias cho mỗi tầng. Tính cả các bias này, phần recurrent có $4H(D+H+2)$ tham số ở LSTM và $3H(D+H+2)$ ở GRU. Head phân loại thêm $10H+10$ tham số. Các công thức này giải thích vì sao hai mô hình cùng $H$ vẫn có số tham số khác nhau trong bảng kết quả.
 
+\clearpage
 \section{Kết quả phân loại}
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/e3_table.tex}
-\caption{Kết quả E3 qua ba seed 42, 43 và 44; MLP và CNN được huấn luyện riêng trong E3.}
-\end{table}
+\caption{Kết quả E3 qua ba seed 42, 43 và 44, MLP và CNN được huấn luyện riêng trong E3.}
 \tablenote
+\end{table}
 
 \subsection{Ảnh hưởng của cách đọc ảnh}
 CNN xử lý trực tiếp các vùng lân cận hai chiều. LSTM và GRU nhận lần lượt từng token, nên vị trí trong chuỗi quyết định phần nào của ảnh được xử lý trước. Với patch, token cuối một hàng nối sang token đầu hàng kế tiếp dù hai vùng này có thể cách xa nhau trên ảnh. Hai cách đọc vì vậy tạo ra quan hệ khác nhau giữa các token liên tiếp.
 
-Tính chênh lệch accuracy test của hàng trừ patch ở từng seed rồi lấy trung bình và SD, LSTM đạt $1,60\pm0,18$ điểm phần trăm và GRU đạt $1,99\pm0,35$. Hai cách đọc ảnh cũng thay đổi số bước trong chuỗi (28 và 49) và số đặc trưng đầu vào mỗi bước (28 và 16).
+Khi đọc theo hàng, accuracy trên test cao hơn khi đọc theo patch trung bình $1{,}60\pm0{,}18$ điểm phần trăm với LSTM và $1{,}99\pm0{,}35$ điểm phần trăm với GRU. Các chênh lệch được tính theo từng cặp cùng seed. Chưa thể quy mức tăng này cho riêng độ dài chuỗi vì số pixel mỗi bước cũng thay đổi.
 
 \subsection{So sánh với MLP và CNN}
-GRU theo hàng đạt 90,17\%, MLP đạt 90,02\% và CNN đạt 92,54\%. MLP và CNN được train riêng trong E3 trên cùng phép chia dữ liệu. Macro-F1 của LSTM và GRU đọc theo hàng lần lượt là 0,8933 và 0,9015.
+GRU đọc theo hàng đạt accuracy 90,17\%, gần với MLP (90,02\%) và thấp hơn CNN (92,54\%). GRU chỉ dùng 61.962 tham số so với 235.146 của MLP. Ở cùng cách đọc theo hàng, GRU cũng đạt macro-F1 cao hơn LSTM (0,9015 so với 0,8933).
 
-GRU theo hàng cần 0,88 giây/epoch, so với 0,81 của MLP và 0,95 của CNN. LSTM theo hàng và theo patch cần lần lượt 0,90 và 1,16 giây/epoch. GRU theo patch cần 1,11 giây/epoch. Việc đổi cách đọc tác động đồng thời lên độ dài chuỗi và kích thước đầu vào từng bước.
+Dù ít tham số hơn, GRU theo hàng mất 0,88 giây mỗi epoch, lâu hơn MLP (0,81 giây) và nhanh hơn CNN (0,95 giây). Khi chuyển sang chuỗi 49 patch, thời gian tăng từ 0,88 lên 1,11 giây ở GRU và từ 0,90 lên 1,16 giây ở LSTM. Mỗi bước cần trạng thái từ bước trước nên số bước tăng cũng làm tăng số phép tính phải thực hiện tuần tự.
 
 \subsection{CE train/validation và lỗi theo lớp}
-Ở epoch cuối, CE train/validation của LSTM theo hàng là 0,1648/0,2924 và của GRU theo hàng là 0,1805/0,2783. Với patch, hai cặp giá trị tương ứng là 0,2447/0,3360 và 0,2463/0,3208. Đường cong ở seed 42 cho thấy sự thay đổi của CE theo từng epoch. Đánh giá test sử dụng checkpoint đã chọn theo validation.
+Ở epoch cuối, LSTM theo hàng có CE trên train thấp hơn GRU (0,1648 so với 0,1805), nhưng CE trên validation cao hơn (0,2924 so với 0,2783). Với patch, CE trên train của hai mạng gần nhau (0,2447 và 0,2463), còn GRU vẫn có CE trên validation thấp hơn (0,3208 so với 0,3360).
 
 \resultfigure{e3_rows_train_validation_ce}{CE train và validation của LSTM và GRU đọc ảnh theo hàng ở seed 42.}{0.95}
 
-Lớp Shirt có recall thấp nhất (71,0\%). Hai hướng nhầm lẫn nhiều nhất gồm 134 ảnh Shirt bị nhận thành T-shirt/top và 83 ảnh Coat bị nhận thành Pullover. Kết quả trên là của GRU đọc theo hàng ở seed 42.
+Trong 1.000 ảnh Shirt ở tập test, GRU đọc theo hàng nhận đúng 710 ảnh và nhầm 134 ảnh thành T-shirt/top ở seed 42. Shirt cũng là lớp có recall thấp nhất ở CNN của E1 và MSA tự viết dùng CNN-stem của E2. Cặp nhãn có số lỗi cao thứ hai ở GRU là Coat bị nhận thành Pullover (83 ảnh).
 
 \resultfigure{e3_comparison_ce}{Validation CE của LSTM, GRU, MLP và CNN trong E3 ở seed 42.}{0.9}
 \resultfigure{e3_comparison_accuracy}{Validation accuracy của LSTM, GRU, MLP và CNN trong E3 ở seed 42.}{0.9}
-\resultfigure{e3_gru_rows_confusion}{Confusion matrix test của GRU đọc theo hàng ở seed 42; các ô ghi số ảnh.}{0.9}
+\resultfigure{e3_gru_rows_confusion}{Confusion matrix test của GRU đọc theo hàng ở seed 42, các ô ghi số ảnh.}{0.9}
 
 \clearpage
 \section{Ảnh hưởng của thứ tự token đến LSTM và GRU}
 \subsection{Thay đổi thứ tự đầu vào sau khi huấn luyện}
-Khi train, LSTM và GRU luôn nhận token theo một thứ tự cố định: các hàng ảnh đi từ trên xuống dưới; các patch đi từ trái sang phải rồi xuống hàng tiếp theo. Phép thử dưới đây kiểm tra dự đoán thay đổi ra sao khi giữ nguyên ảnh nhưng đổi thứ tự đưa token vào mô hình.
+Trong lúc train, các hàng luôn đi từ trên xuống dưới, các patch đi từ trái sang phải rồi xuống hàng tiếp theo. Để kiểm tra mức độ phụ thuộc vào thứ tự này, mỗi checkpoint được đánh giá trên 256 ảnh đầu tiên của tập validation.
 
-Các checkpoint đã chọn bằng validation được đánh giá trên cùng 256 ảnh validation. Trọng số được giữ nguyên, chỉ thay cách sắp xếp token:
+Trọng số, nội dung ảnh và thứ tự pixel bên trong từng token được giữ nguyên trong cả ba trường hợp.
 \begin{itemize}
-\item \textbf{Thứ tự gốc:} đưa token vào đúng thứ tự đã dùng khi train.
-\item \textbf{Đảo ngược:} đưa token cuối vào trước, rồi lần lượt trở về token đầu. Với cách đọc theo hàng, mô hình nhận hàng dưới cùng trước thay vì hàng trên cùng.
-\item \textbf{Hoán vị cố định:} sắp xếp lại các token theo một thứ tự ngẫu nhiên tạo với seed 2026. Cùng một thứ tự được áp dụng cho mọi ảnh có cùng cách tokenization.
+\item \textbf{Thứ tự gốc.} Mô hình nhận token theo thứ tự khi train.
+\item \textbf{Đảo ngược.} Token cuối trở thành token đầu. Với chuỗi hàng, mô hình đọc ảnh từ dưới lên trên.
+\item \textbf{Hoán vị cố định.} Với mỗi độ dài chuỗi, một hoán vị ngẫu nhiên tạo từ seed 2026 được dùng chung cho mọi ảnh và cả hai mô hình.
 \end{itemize}
 
 \begin{table}[htbp]\centering\small
 \input{notebook-evidence/e3_order_table.tex}
-\caption{Accuracy trên cùng 256 ảnh validation với ba thứ tự token; trung bình $\pm$ SD qua seed 42, 43 và 44.}
+\caption{Accuracy trên cùng 256 ảnh validation với ba thứ tự token, trung bình $\pm$ SD qua seed 42, 43 và 44.}
 \end{table}
 
-Ví dụ, LSTM đọc theo hàng đạt accuracy 90,76\% ở thứ tự gốc, 25,65\% khi đảo ngược và 41,93\% khi hoán vị. Phép đo mô tả dự đoán khi thay thứ tự token ở checkpoint đã huấn luyện.
+Khi đảo ngược các hàng, accuracy của LSTM giảm từ 90,76\% xuống 25,65\%. Với hoán vị cố định, accuracy còn 41,93\%. Ở chuỗi patch, cả hai mạng lại có accuracy thấp hơn khi hoán vị so với khi đảo ngược. Mức giảm cho thấy mô hình phụ thuộc vào trật tự đã học. Thí nghiệm chưa cho biết kết quả nếu huấn luyện lại theo thứ tự mới.
 
 \subsection{Gradient của loss theo từng vị trí token}
 Phép đo thứ hai xem loss thay đổi như thế nào trước một biến đổi nhỏ ở từng token đầu vào. Với $M=256$ ảnh, $\ell_i$ là cross-entropy của ảnh $i$ và $x_{i,t}$ là token ở vị trí $t$, chuẩn gradient trung bình được tính bằng
 \begin{equation}
 g_t=\frac{1}{M}\sum_{i=1}^{M}\left\|\frac{\partial\ell_i}{\partial x_{i,t}}\right\|_2.
 \end{equation}
-$g_t$ lớn cho biết loss có thể thay đổi mạnh hơn khi token tại vị trí đó bị biến đổi nhỏ. Gradient được tính đối với token đầu vào của từng ảnh, rồi lấy trung bình trên 256 ảnh; khi hiện thực, cross-entropy được cộng trên batch để không làm gradient bị chia thêm cho batch size.
+Giá trị $g_t$ càng lớn, loss càng nhạy với nhiễu nhỏ theo hướng gradient tại token $t$. Phép tính dùng tổng CE trên batch để gradient của từng ảnh không bị chia thêm cho số ảnh. Các token giữ nguyên thứ tự lúc train.
 
-Ở LSTM đọc theo hàng với seed 42, $g_t$ bằng 0,2152 ở hàng đầu, đạt giá trị thấp nhất 0,0398 ở hàng 17 và bằng 0,0826 ở hàng cuối. Đây là độ nhạy cục bộ của loss đối với token đầu vào trên nhóm ảnh đang xét.
+Với LSTM đọc theo hàng ở seed 42, $g_t$ bằng 0,2152 ở hàng đầu, giảm đến mức thấp nhất 0,0398 ở hàng 17 và bằng 0,0826 ở hàng cuối. Hàng đầu cách bước phân loại xa nhất nhưng có gradient lớn hơn hàng cuối. Độ nhạy này còn phụ thuộc nội dung ảnh nên chưa thể dùng để suy ra mạng ghi nhớ được bao nhiêu bước.
 
-\resultfigure{e3_sequence_diagnostics}{Trên: accuracy khi đổi thứ tự token, trung bình $\pm$ SD qua seed 42, 43 và 44. Dưới: chuẩn gradient của cross-entropy theo vị trí token ở seed 42. Cả hai phép đo dùng cùng 256 ảnh validation.}{0.92}
+\resultfigure{e3_sequence_diagnostics}{Accuracy khi thay đổi thứ tự token qua ba seed (trên) và chuẩn gradient theo vị trí token ở seed 42 (dưới). Cả hai phép đo dùng cùng 256 ảnh validation.}{0.92}
 
 \chapter{Phạm vi thực nghiệm và giới hạn}
 \label{chap:ta-lap}
@@ -340,7 +345,7 @@ Cả ba bài chạy trên RTX 5090 với PyTorch 2.10.0, FP32 và DataLoader kh�
 Bài & Cấu hình & Số cấu hình & Số lượt\\\midrule
 E1 & Softmax, MLP, CNN & 3 & 9\\
 E2 & Hai hiện thực MSA với ba cách tạo token & 6 & 18\\
-E3 & LSTM, GRU với hai cách biểu diễn ảnh; MLP và CNN & 6 & 18\\\bottomrule
+E3 & LSTM, GRU với hai cách biểu diễn ảnh, MLP và CNN & 6 & 18\\\bottomrule
 \end{tabularx}
 \caption{Các lượt đã hoàn tất với ba seed 42, 43 và 44.}
 \end{table}
@@ -348,13 +353,14 @@ E3 & LSTM, GRU với hai cách biểu diễn ảnh; MLP và CNN & 6 & 18\\\botto
 Ba seed cho phép quan sát biến thiên giữa các lượt khởi tạo. Phạm vi so sánh giới hạn ở một tập dữ liệu, ngân sách 30 epoch và các siêu tham số đã chọn. Các chuỗi 28/49 bước cũng ngắn hơn nhiều so với những bài toán phụ thuộc dài hạn.
 
 \section{Kết luận}
-CNN của E1 đạt accuracy test trung bình 92,60\%. Trong E2, CNN-stem với MSA tự viết và MSA PyTorch đạt 88,68\% và 88,79\%. Hai bản MSA dùng cùng điểm khởi tạo theo từng seed và tokenizer.
+CNN đạt accuracy cao nhất trên test ở cả E1 (92,60\%) và E3 (92,54\%). Trong E2, thay cách tạo token từ patch sang CNN-stem làm accuracy của MSA tự viết tăng 2,66 điểm phần trăm. Mức tăng này lớn hơn nhiều so với chênh lệch tối đa 0,11 điểm phần trăm giữa hai cách cài đặt MSA.
 
-Trong E3, GRU đọc theo hàng đạt 90,17\%, còn CNN được train riêng đạt 92,54\%. Đổi thứ tự đầu vào cho phép đo độ nhạy của các checkpoint đối với trình tự token. Phép đo trên chuỗi ảnh 28 hoặc 49 bước có phạm vi giới hạn.
+Trong số các mạng hồi quy, GRU đọc theo hàng đạt accuracy cao nhất (90,17\%) và dùng khoảng 26\% số tham số của MLP. Cả LSTM và GRU đều nhạy với thay đổi thứ tự token. Vì mỗi chuỗi chỉ gồm 28 hàng hoặc 49 patch của một ảnh tĩnh, kết quả chưa đủ để đánh giá khả năng học phụ thuộc dài hạn trên dữ liệu thời gian.
 
 Phạm vi hỗ trợ của AI được trình bày trong \href{https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/AI\_USE\_REPORT.md}{\code{AI_USE_REPORT.md}}.
 
 \begin{thebibliography}{9}
+\raggedright
 \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
 \bibitem{assignment} Lê Thành Sách, Nguyễn Quốc Minh. \emph{Bài tập E1–E3: Học sâu và ứng dụng trong thị giác máy tính, CO5085}. Đề học kỳ 261 (2026–2027).
 \bibitem{fashion} H. Xiao, K. Rasul, R. Vollgraf. \emph{Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms}. arXiv:1708.07747, 2017. \url{https://arxiv.org/abs/1708.07747}. Dữ liệu: \url{https://github.com/zalandoresearch/fashion-mnist}.

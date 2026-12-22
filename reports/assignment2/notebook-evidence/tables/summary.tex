@@ -2,12 +2,12 @@
 \centering\small
 \begin{tabularx}{\linewidth}{@{}Xrrr@{}}
 \toprule
-Mô hình & mIoU (\%) & Macro-Dice (\%) & Train (phút)\\
+Mô hình & mIoU (\%) & Macro-Dice (\%) & Huấn luyện (phút)\\
 \midrule
-PIDNet-S đủ loss & $79{,}02 \pm 0{,}48$ & $87{,}28 \pm 0{,}34$ & $27{,}49 \pm 0{,}06$\\
-PIDNet-S bỏ BAS-Loss & $78{,}55 \pm 0{,}69$ & $86{,}88 \pm 0{,}56$ & $26{,}93 \pm 0{,}04$\\
+FULL & $79{,}02 \pm 0{,}48$ & $87{,}28 \pm 0{,}34$ & $27{,}49 \pm 0{,}06$\\
+NO\_BAS & $78{,}55 \pm 0{,}69$ & $86{,}88 \pm 0{,}56$ & $26{,}93 \pm 0{,}04$\\
 \bottomrule
 \end{tabularx}
-\caption{Trung bình và độ lệch chuẩn mẫu của ba seed trên 233 ảnh test. Thời gian train tính trên RTX 5090.}
+\caption[Kết quả trung bình và thời gian huấn luyện.]{Trung bình và độ lệch chuẩn mẫu của ba seed trên 233 ảnh test. Thời gian huấn luyện tính trên RTX 5090.}
 \label{tab:a2-summary}
 \end{table}

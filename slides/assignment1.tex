@@ -1,0 +1,174 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\input{theme.tex}
+\newcommand{\shortname}{A1 · Food-101}
+\graphicspath{{../reports/assignment1/notebook-evidence/figures/}}
+\title{Phân loại món ăn trên Food-101}
+\begin{document}
+\cover{Phân loại món ăn trên Food-101}
+  {So sánh ResNet18 và Swin-T theo cách khởi tạo và số lớp được fine-tuning}
+  {training_samples}
+  {Học sâu và ứng dụng trong thị giác máy tính}
+
+\section{DỮ LIỆU · ETH ZURICH}
+\begin{frame}{Giữ nguyên 25.250 ảnh test của Food-101}
+\small
+{\centering \photo{3.55cm}{class_counts}\par}\smallskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{75.750 ảnh ban đầu}
+      {Loại 22 ảnh trùng với test, 4 ảnh có nhãn mâu thuẫn và 32 bản lặp cùng nhãn. So khớp toàn bộ pixel RGB của các cặp cùng kích thước và bản thu nhỏ 4 $\times$ 4.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{68.117 train và 7.575 validation}
+      {Mỗi lớp dành 75 ảnh cho validation. Tập có tên validation trên Hugging Face là tập test chính thức, với 250 ảnh cho mỗi món.}
+  \end{column}
+\end{columns}
+\vfill\source{Food-101 · ETH Zurich · Hugging Face · ethz/food101 · Seed chia tập 2026}
+\end{frame}
+
+\section{DATASET VÀ DATALOADER}
+\begin{frame}{Random crop làm thay đổi phần món ăn trong ảnh}
+\small
+{\centering \photo{3.55cm}{augmentation_examples}\par}\smallskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Tập train}
+      {Crop ngẫu nhiên 60–100\% diện tích rồi resize về 224 $\times$ 224. Xác suất lật ngang là 50\%. DataLoader xáo trộn ảnh theo batch 128.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Validation và test}
+      {Resize cạnh ngắn về 256 rồi center crop 224 $\times$ 224. Cả ba tập dùng ToTensor và Normalize theo thống kê ImageNet.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{MÔ HÌNH · PHẠM VI FINE-TUNING}
+\begin{frame}{Ba mức cập nhật trọng số pretrained}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{ResNet18} & \textbf{Swin-T} \\
+\midrule
+Head & fc & head \\
+Một phần & layer4 và fc & features.7, norm và head \\
+Toàn phần & 11,23 triệu tham số & 27,60 triệu tham số \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{ResNet18}
+      {Các residual block kết hợp đặc trưng mới với đầu vào qua skip connection. Bản train từ đầu dùng cùng lịch 25 epoch với bản pretrained toàn phần.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Swin-T}
+      {Attention được tính trong từng cửa sổ. Dịch cửa sổ ở block kế tiếp giúp các vùng lân cận trao đổi thông tin. Cả ba cấu hình chạy 12 epoch.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{THIẾT LẬP · ADAMW VÀ CROSS-ENTROPY}
+\begin{frame}{Chọn checkpoint theo accuracy trên validation}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Epoch} & \textbf{Learning rate} & \textbf{Epoch chọn} \\
+\midrule
+ResNet18 · Từ đầu & 25 & 0,0003 & 25 \\
+ResNet18 · Head & 12 & 0,001 & 12 \\
+ResNet18 · Một phần & 12 & 0,0003 & 11 \\
+ResNet18 · Toàn phần & 25 & 0,0003 & 23 \\
+Swin-T · Head & 12 & 0,001 & 12 \\
+Swin-T · Một phần & 12 & 0,0001 & 12 \\
+Swin-T · Toàn phần & 12 & 0,0001 & 12 \\
+\bottomrule
+\end{tabular*}}
+\highlight{Seed 42, ba epoch warmup rồi giảm learning rate theo cosine. Nếu validation accuracy bằng nhau, chọn checkpoint có cross-entropy thấp hơn.}
+\end{frame}
+
+\section{KẾT QUẢ · 101 LỚP}
+\begin{frame}{ResNet18 tăng 9,67 điểm nhờ pretraining}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Validation (\%)} & \textbf{Test (\%)} & \textbf{Macro-F1} & \textbf{Phút train} \\
+\midrule
+ResNet18 · Từ đầu & 66,30 & 71,90 & 0,7182 & 15,83 \\
+ResNet18 · Head & 58,18 & 62,67 & 0,6227 & 7,48 \\
+ResNet18 · Một phần & 73,41 & 78,29 & 0,7829 & 7,94 \\
+ResNet18 · Toàn phần & 76,83 & 81,56 & 0,8153 & 15,44 \\
+Swin-T · Head & 73,87 & 78,28 & 0,7818 & 7,18 \\
+Swin-T · Một phần & 81,37 & 85,63 & 0,8559 & 8,04 \\
+Swin-T · Toàn phần & 85,28 & 89,58 & 0,8956 & 14,59 \\
+\bottomrule
+\end{tabular*}}
+\highlight{Hai bản ResNet18 cập nhật toàn mạng trong 25 epoch. Chênh lệch test accuracy được tính trước khi làm tròn. Swin-T toàn phần dẫn đầu trên cả validation và test.}
+\end{frame}
+
+\section{LEARNING CURVES · SWIN-T}
+\begin{frame}{Validation accuracy đạt đỉnh ở epoch 12}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{learning_curves}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{Từ epoch 8 đến 12}
+      {Accuracy tăng từ 89,36\% lên 94,60\% trên train và từ 83,92\% lên 85,28\% trên validation.}
+    \point{Khoảng cách tăng dần}
+      {Accuracy trên train tăng nhanh hơn. Validation vẫn cải thiện nên chưa thể kết luận rằng train lâu hơn sẽ làm kết quả xấu đi.}
+  \end{column}
+\end{columns}
+\vfill\source{A1 · Accuracy và cross-entropy theo epoch, seed 42}
+\end{frame}
+
+\section{PHÂN TÍCH LỖI · SWIN-T TOÀN PHẦN}
+\begin{frame}{Steak có recall thấp nhất, chỉ đạt 61,2\%}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{confusion_focus}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{153 trên 250 ảnh đúng}
+      {Trong 97 lỗi của lớp steak, 36 ảnh bị gán thành filet mignon và 22 ảnh thành prime rib.}
+    \point{Nhầm lẫn theo cả hai chiều}
+      {Mô hình cũng dự đoán steak cho 27 ảnh filet mignon và 20 ảnh prime rib. Ba món có cách trình bày và bề mặt thịt tương tự.}
+  \end{column}
+\end{columns}
+\vfill\source{A1 · Một phần confusion matrix. Mỗi hàng biểu thị tỷ lệ trên 250 ảnh của lớp thật.}
+\end{frame}
+
+\section{THẢO LUẬN · CHI PHÍ TÍNH TOÁN}
+\begin{frame}{Swin-T toàn phần cần hơn 5 lần bộ nhớ GPU}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Swin-T} & \textbf{Test accuracy} & \textbf{Train} & \textbf{Bộ nhớ đỉnh} \\
+\midrule
+Head & 78,28\% & 7,18 phút & 1.573 MiB \\
+Một phần & 85,63\% & 8,04 phút & 1.734 MiB \\
+Toàn phần & 89,58\% & 14,59 phút & 9.097 MiB \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Lựa chọn theo tài nguyên}
+      {Từ fine-tuning một phần lên toàn phần, accuracy tăng 3,95 điểm phần trăm. Chi phí tăng thêm 6,55 phút và 7.363 MiB bộ nhớ GPU.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Giới hạn so sánh}
+      {Mỗi cấu hình chỉ chạy một seed. ResNet18 và Swin-T khác cả về số tham số và lịch train nên chưa thể tách riêng tác động của attention.}
+  \end{column}
+\end{columns}
+\par\medskip\footnotesize \weblink{https://dathuynh1108.github.io/CO5085-deep-learning/a1.html}{Xem thực nghiệm Food-101}
+\hfill
+\weblink{https://huggingface.co/datasets/ethz/food101}{Dataset trên Hugging Face}
+\end{frame}
+
+\end{document}

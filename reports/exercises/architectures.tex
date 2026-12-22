@@ -39,7 +39,7 @@
   \draw[exarrow] (c0)--(c1); \draw[exarrow] (c1)--(c2); \draw[exarrow] (c2)--(c3);
   \draw[exarrow] (c3)--(c4); \draw[exarrow] (c4)--(c5); \draw[exarrow] (c5)--(c6); \draw[exarrow] (c6)--(c7);
 \end{tikzpicture}
-\caption{Ba kiến trúc E1. Kích thước tensor không gồm batch; $k$ là kernel size và $p$ là padding. CNN có hai block convolution trong cùng một mô hình. Các đầu ra đều là logits.}
+\caption[Kiến trúc softmax, MLP và CNN]{Ba kiến trúc E1. Kích thước tensor không gồm batch. Ký hiệu $k$ là kernel size và $p$ là padding. CNN có hai block convolution trong cùng một mô hình. Các đầu ra đều là logits.}
 \label{fig:e1-architecture}
 \end{figure}}
 
@@ -59,7 +59,7 @@
   \draw[exarrow] (im.east)--++(0.7,0)|-(stem.west);
   \draw[exarrow] (rows)--(rout); \draw[exarrow] (patch)--(pout); \draw[exarrow] (stem)--(cout);
 \end{tikzpicture}
-\caption{Ba tokenizer E2 đều tạo embedding 64 chiều. Token theo hàng và patch dùng Linear; CNN-stem tạo đặc trưng qua hai convolution stride 2. Kích thước không gồm batch.}
+\caption[Ba cách tạo token cho E2]{Ba tokenizer E2 đều tạo embedding 64 chiều. Token theo hàng và patch dùng Linear. CNN-stem tạo đặc trưng qua hai convolution stride 2. Kích thước không gồm batch.}
 \label{fig:e2-tokenizers}
 \end{figure}}
 
@@ -89,7 +89,7 @@
   \draw[exarrow] (sum1.south)--++(0,-0.2)-|(5.3,-3.05)|-(sum2.west);
   \draw[exarrow] (sum2)--++(0,-0.55) node[exnote,below] {$N\times64$};
 \end{tikzpicture}
-\caption{Classifier E2 và chi tiết encoder block. Các nhánh residual giữ nguyên kích thước $N\times64$. Dropout sau MSA trong sơ đồ là dropout ngoài nhánh attention; dropout của attention weights được thể hiện ở Hình~\ref{fig:e2-manual-msa}.}
+\caption[Mô hình phân loại và encoder block của E2]{Classifier E2 và chi tiết encoder block. Các nhánh residual giữ nguyên kích thước $N\times64$. Dropout sau MSA trong sơ đồ là dropout ngoài nhánh attention. Dropout của attention weights được thể hiện ở Hình~\ref{fig:e2-manual-msa}.}
 \label{fig:e2-encoder}
 \end{figure}}
 
@@ -109,7 +109,7 @@
   \draw[exarrow] (score)--(weights); \draw[exarrow] (weights)--(value); \draw[exarrow] (value)--(concat); \draw[exarrow] (concat)--(proj);
   \draw[exarrow] (split.south)--(value.north) node[midway,right,exnote] {$V$};
 \end{tikzpicture}
-\caption{MSA tự viết với bốn head, mỗi head 16 chiều. Các thao tác Linear, reshape, matmul, softmax và ghép head tương ứng trực tiếp với hiện thực; $N=28$ hoặc $49$ tùy tokenizer. Kích thước không gồm batch.}
+\caption[Các phép tính trong MSA tự viết]{MSA tự viết với bốn head, mỗi head 16 chiều. Các thao tác Linear, reshape, matmul, softmax và ghép head tương ứng trực tiếp với mã nguồn. Số token $N=28$ hoặc $49$ tùy tokenizer. Kích thước không gồm batch.}
 \label{fig:e2-manual-msa}
 \end{figure}}
 
@@ -149,6 +149,6 @@
   \draw[exarrow] (cellt)--(readout); \draw[exarrow] (readout)--(logits);
   \node[exnote,text width=110mm] at (4,-7.5) {LSTM also carries $c_t\in\mathbb{R}^{128}$, $c_0=0$.\\GRU carries only $h_t\in\mathbb{R}^{128}$.};
 \end{tikzpicture}
-\caption{Bốn cấu hình E3 dùng cùng sơ đồ xử lý, thay loại cell và cách đọc ảnh. Token đầu vào không qua embedding; mũi tên giữa các cell truyền hidden state và, với LSTM, cả cell state. Chỉ hidden state ở bước cuối được đưa vào classifier.}
+\caption[LSTM và GRU đọc ảnh theo hàng hoặc patch]{Bốn cấu hình E3 dùng cùng sơ đồ xử lý, thay loại cell và cách đọc ảnh. Token đầu vào không qua embedding. Mũi tên giữa các cell truyền hidden state và, với LSTM, cả cell state. Chỉ hidden state ở bước cuối được đưa vào classifier.}
 \label{fig:e3-architecture}
 \end{figure}}

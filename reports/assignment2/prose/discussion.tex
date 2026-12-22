@@ -1,35 +1,34 @@
 \section{Ảnh hưởng của BAS-Loss theo từng lớp}
-Bảng~\ref{tab:a2-per-class} và Hình~\ref{fig:a2-per-class} trình bày IoU theo từng lớp. Khi thêm BAS-Loss, IoU tăng nhiều nhất ở lớp cột (+2,17 điểm phần trăm), tiếp đến là người đi xe đạp (+1,54) và biển báo (+1,08).
+Trong 11 lớp, năm lớp có IoU trung bình cao hơn khi dùng BAS-Loss. Mức tăng lớn nhất thuộc về cột, tiếp đến là người đi xe đạp và biển báo. Sáu lớp còn lại giảm từ 0,05 đến 0,15 điểm phần trăm (Bảng~\ref{tab:a2-per-class}).
 
 \input{notebook-evidence/tables/per_class.tex}
+
+Riêng lớp cột tăng lần lượt 1,38, 3,10 và 2,02 điểm phần trăm ở các seed 42, 43 và 44. Vì mIoU lấy trung bình đều trên 11 lớp, mức tăng 2,17 điểm của lớp cột đóng góp khoảng $2{,}17/11\approx0{,}20$ điểm vào chênh lệch chung 0,47 điểm. Kết quả này phù hợp với đặc điểm của vật thể mảnh, nơi một phần lớn diện tích nằm sát biên.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{notebook-evidence/figures/per_class_iou.png}
-\caption[IoU test từng lớp qua ba seed.]{IoU test của 11 lớp, lấy trung bình qua ba seed; thanh sai số là độ lệch chuẩn mẫu.}
+\caption[IoU từng lớp trên tập test.]{IoU trung bình của 11 lớp qua ba seed. Thanh sai số biểu thị độ lệch chuẩn mẫu.}
 \label{fig:a2-per-class}
 \end{figure}
 
-\Needspace{6\baselineskip}
-Chênh lệch IoU của SignSymbol lần lượt là +1,03 ở seed 42, +4,79 ở seed 43, -2,59 ở seed 44, tính theo điểm phần trăm. Bảng ghi cả chênh lệch trung bình và độ lệch chuẩn để đối chiếu độ dao động giữa các seed.
+Lớp biển báo cho kết quả kém ổn định hơn (Hình~\ref{fig:a2-per-class}). IoU tăng 1,03 và 4,79 điểm ở hai seed đầu, rồi giảm 2,59 điểm ở seed 44. Vì thế, mức tăng trung bình 1,08 điểm không đại diện cho mọi lượt chạy. Các chỉ số này đo toàn bộ vùng của mỗi lớp, nên chưa xác định được bao nhiêu phần của chênh lệch đến từ những pixel sát đường biên thật.
 
-Cả hai biến thể vẫn học biên bằng weighted BCE và dùng D trong Light-Bag. Phần bổ sung của bản đủ loss là cross-entropy ngữ nghĩa ở các pixel được boundary head chọn. Phép đo hiện tại là IoU theo lớp, nên chưa tách riêng sai số trong một dải có độ rộng cố định quanh biên.
-
-\subsection{Nhầm lẫn giữa các lớp và ví dụ dự đoán}
-Với bản đủ loss, hai lớp có IoU thấp nhất là cột (45,89\%) và biển báo (54,25\%). Confusion matrix ở seed 42 cho thấy mô hình thường nhầm cả hai với tòa nhà. Trong số các pixel được gán nhãn cột, 20,40\% bị dự đoán là tòa nhà. Tỷ lệ tương ứng ở lớp biển báo là 23,30\%.
+\subsection{Nhầm lẫn với nền và các trường hợp dự đoán sai}
+Dù được cải thiện, cột và biển báo vẫn có IoU thấp nhất ở FULL, lần lượt là 45,89\% và 54,25\%. Ở seed 42 (Hình~\ref{fig:a2-confusion}), FULL gán nhầm 20,40\% pixel cột và 23,30\% pixel biển báo thành tòa nhà. Với NO\_BAS, hai tỷ lệ tương ứng là 20,85\% và 25,56\%. Nhầm lẫn giữa vật thể nhỏ và nền vẫn phổ biến ở cả hai biến thể.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{notebook-evidence/figures/test_confusion.png}
-\caption[Confusion matrix test của hai checkpoint seed 42.]{Confusion matrix trên test của hai checkpoint seed 42, chuẩn hóa theo hàng. Đường chéo là tỷ lệ pixel của mỗi lớp được nhận đúng; các con số trên đường chéo tính bằng phần trăm.}
+\caption[Confusion matrix của hai mô hình ở seed 42.]{Confusion matrix trên tập test, chuẩn hóa theo hàng. Đường chéo biểu thị tỷ lệ phần trăm pixel được nhận đúng trong từng lớp thật.}
 \label{fig:a2-confusion}
 \end{figure}
 
-Hình~\ref{fig:a2-examples} dùng ảnh tại vị trí 0, 77 và 155 trong danh sách test. Hai dự đoán cạnh nhau dùng cùng seed 42. Các ảnh và confusion matrix cho thấy vị trí và lớp của lỗi, trong khi IoU tổng hợp vùng dự đoán đúng trên toàn bộ tập test.
+Hình~\ref{fig:a2-examples} minh họa ba ảnh ở vị trí 0, 77 và 155 trong danh sách test. Ở hàng thứ hai, cả hai mô hình đều nhận ra biển báo lớn bên trái và phần cột bên dưới. Ở hàng cuối, một số cột nhỏ bên phải xe bị đứt đoạn hoặc biến mất trên nền tòa nhà. Những vị trí màu đen trong nhãn thật nằm ngoài 11 lớp đánh giá, nên khác biệt ở các vùng này không ảnh hưởng đến IoU.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{notebook-evidence/figures/qualitative_comparison_report.png}
-\caption[Ba ảnh test và dự đoán của hai biến thể ở seed 42.]{Ba ảnh CamVid test, nhãn đúng và dự đoán của hai biến thể ở seed 42. Màu theo Bảng~\ref{tab:camvid-labels}; màu đen trong nhãn đúng là vùng bỏ qua.}
+\caption[Ba ảnh test và dự đoán của hai biến thể.]{Từ trái sang phải là ảnh CamVid, nhãn thật, dự đoán của FULL và dự đoán của NO\_BAS ở seed 42. Các màu tương ứng với Bảng~\ref{tab:camvid-labels}.}
 \label{fig:a2-examples}
 \end{figure}

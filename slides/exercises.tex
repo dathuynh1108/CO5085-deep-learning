@@ -1,0 +1,223 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\input{theme.tex}
+\newcommand{\shortname}{E1–E3 · Fashion-MNIST}
+\graphicspath{{../reports/exercises/notebook-evidence/figures/}}
+\title{Phân loại ảnh trên Fashion-MNIST}
+\begin{document}
+\cover{Phân loại ảnh trên Fashion-MNIST}
+  {Từ vector pixel đến bản đồ đặc trưng và chuỗi token}
+  {fashion_mnist_training_examples}
+  {Học sâu và ứng dụng trong thị giác máy tính}
+
+\section{DỮ LIỆU CHUNG}
+\begin{frame}{Mỗi lớp có 5.400 ảnh trong tập train}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.54\linewidth}
+    \centering \photo{5.25cm}{fashion_mnist_data_distribution}
+  \end{column}
+  \begin{column}{0.42\linewidth}
+    \point{Chia tập theo nhãn}
+      {Tách 6.000 ảnh validation từ 60.000 ảnh gốc. Giữ riêng 10.000 ảnh test.}
+    \point{Chuẩn hóa}
+      {Ảnh xám 28 $\times$ 28. Trên 54.000 ảnh train, mean là 0,2858 và std là 0,3529 sau ToTensor.}
+    \point{So sánh trên cùng dữ liệu}
+      {Giữ nguyên ảnh, không dùng augmentation. Các mô hình đều học từ đầu.}
+  \end{column}
+\end{columns}
+\vfill\source{Fashion-MNIST · Zalando Research · Seed chia tập 2026}
+\end{frame}
+
+\section{THIẾT LẬP CHUNG}
+\begin{frame}{Chọn checkpoint trước khi đánh giá trên tập test}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Bài} & \textbf{Cấu hình} & \textbf{Seed} & \textbf{Epoch} & \textbf{Learning rate} \\
+\midrule
+E1 · Softmax, MLP, CNN & 3 & 42, 43, 44 & 30 & 0,001 \\
+E2 · Self-attention & 6 & 42, 43, 44 & 30 & 0,0003 \\
+E3 · LSTM, GRU và baseline & 6 & 42, 43, 44 & 30 & 0,001 \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Trong mỗi epoch}
+      {DataLoader tạo batch 256 ảnh. AdamW cập nhật trọng số theo cross-entropy, với lịch cosine và gradient clipping ở mức 1.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Sau mỗi epoch}
+      {Giữ checkpoint có validation accuracy cao nhất. Nếu bằng nhau, chọn loss thấp hơn. Kết quả test báo cáo trung bình và độ lệch chuẩn qua ba seed.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{E1 · KIẾN TRÚC}
+\begin{frame}{CNN đạt 92,60\% accuracy trên tập test}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Đầu vào} & \textbf{Tham số} & \textbf{Test accuracy (\%)} & \textbf{Giây/epoch} \\
+\midrule
+Softmax & 784 pixel & 7.850 & 84,60 $\pm$ 0,05 & 0,77 \\
+MLP & 784 pixel & 235.146 & 89,85 $\pm$ 0,08 & 0,83 \\
+CNN & 28 $\times$ 28 & 421.738 & 92,60 $\pm$ 0,10 & 0,97 \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Từ softmax đến MLP}
+      {Hai lớp ẩn 256 và 128 chiều với ReLU giúp MLP tăng 5,25 điểm phần trăm trên cùng vector đầu vào.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Từ MLP đến CNN}
+      {Hai khối convolution và pooling giữ quan hệ lân cận. Accuracy tăng thêm 2,75 điểm, đồng thời số tham số cũng tăng.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{E1 · PHÂN TÍCH LỖI}
+\begin{frame}{CNN vẫn nhầm giữa Shirt và T-shirt/top}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{e1_cnn_confusion}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{95 ảnh Shirt $\to$ T-shirt/top}
+      {Ở seed 42, softmax nhầm 170 ảnh theo hướng này. CNN giảm được 75 lỗi.}
+    \point{Recall của Shirt chỉ đạt 76,2\%}
+      {Ở độ phân giải 28 $\times$ 28, những chi tiết giúp phân biệt cổ áo và kiểu tay áo chiếm rất ít pixel.}
+  \end{column}
+\end{columns}
+\vfill\source{E1 · Confusion matrix trên 10.000 ảnh test, CNN ở seed 42}
+\end{frame}
+
+\section{E2 · MULTI-HEAD SELF-ATTENTION}
+\begin{frame}{Mỗi head học quan hệ giữa các cặp token}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Cách tạo token} & \textbf{Số token} & \textbf{Đầu vào mỗi token} & \textbf{Điểm attention$^1$} \\
+\midrule
+Theo hàng & 28 & 28 pixel & 6.272 \\
+Patch 4 $\times$ 4 & 49 & 16 pixel & 19.208 \\
+CNN-stem & 49 & 64 đặc trưng & 19.208 \\
+\bottomrule
+\end{tabular*}}
+\[
+  \operatorname{Attention}(Q,K,V)=
+  \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{16}}\right)V
+\]
+\par\medskip Mỗi token có 64 chiều, chia cho 4 head. Mỗi head có 16 chiều nên hệ số chia là $\sqrt{16}$ = 4. Ghép bốn đầu ra rồi chiếu về 64 chiều trước khi đi qua khối tiếp theo.
+\par\medskip $^1$ Hai encoder block $\times$ 4 head $\times$ số token$^2$. Từ 28 lên 49 token làm số điểm tăng 3,06 lần.
+\end{frame}
+
+\section{E2 · KẾT QUẢ}
+\begin{frame}{Với 49 token, CNN-stem vượt patch 2,66 điểm}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Test accuracy (\%)} & \textbf{MSA tự viết} & \textbf{PyTorch} & \textbf{Tham số} \\
+\midrule
+Hàng & 87,96 $\pm$ 0,16 & 87,99 $\pm$ 0,16 & 71.370 \\
+Patch & 86,02 $\pm$ 0,13 & 86,02 $\pm$ 0,15 & 71.946 \\
+CNN-stem & 88,68 $\pm$ 0,76 & 88,79 $\pm$ 0,51 & 89.770 \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Biểu diễn đầu vào}
+      {CNN-stem học đặc trưng cục bộ trước khi tạo token. Mô hình này cũng có thêm 17.824 tham số so với bản patch.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Đối chiếu với PyTorch}
+      {Chênh lệch trung bình lớn nhất là 0,11 điểm phần trăm. Với ba seed, chưa đủ cơ sở để kết luận một cách tính MSA tốt hơn.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{E2 · LEARNING CURVES}
+\begin{frame}{Validation loss giảm nhanh trong các epoch đầu}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{e2_comparison_ce}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{So sánh cách tạo token}
+      {Cả ba cách dùng cùng hai encoder block và cùng lịch learning rate.}
+    \point{Sau 30 epoch}
+      {Validation loss trung bình của MSA tự viết là 0,3172 với CNN-stem và 0,3721 với patch.}
+  \end{column}
+\end{columns}
+\vfill\source{E2 · Cross-entropy trên tập validation, seed 42}
+\end{frame}
+
+\section{E3 · TRẠNG THÁI ẨN}
+\begin{frame}{GRU đọc theo hàng đạt 90,17\% với 61.962 tham số}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Hàng · 28 bước} & \textbf{Patch · 49 bước} & \textbf{Tham số khi đọc hàng} \\
+\midrule
+LSTM & 89,37 $\pm$ 0,16\% & 87,76 $\pm$ 0,07\% & 82.186 \\
+GRU & 90,17 $\pm$ 0,12\% & 88,19 $\pm$ 0,32\% & 61.962 \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Từ chuỗi đến nhãn}
+      {Cả hai dùng trạng thái ẩn cuối có 128 chiều. LSTM có thêm cell state. GRU dùng reset gate và update gate để cập nhật trạng thái.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Baseline huấn luyện lại ở E3}
+      {MLP đạt 90,02\% và CNN đạt 92,54\%. GRU đọc theo hàng gần bằng MLP với khoảng 26\% số tham số.}
+  \end{column}
+\end{columns}
+\highlight{Khi chuyển sang patch, số bước tăng từ 28 lên 49 và mỗi bước còn 16 giá trị đầu vào.}
+\end{frame}
+
+\section{E3 · THỬ NGHIỆM VỚI THỨ TỰ TOKEN}
+\begin{frame}{Khi đọc ngược, accuracy của GRU còn 20,18\%}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{e3_sequence_diagnostics}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{Cố định trọng số và 256 ảnh}
+      {Trên cùng tập con validation, GRU đạt 90,62\% khi đọc theo thứ tự gốc và 41,67\% khi tráo hàng.}
+    \point{Thông tin vị trí}
+      {Các pixel vẫn còn nguyên. Thứ tự mới làm thay đổi chuỗi đặc trưng mà GRU đã học khi đọc từ trên xuống.}
+  \end{column}
+\end{columns}
+\vfill\source{E3 · Accuracy trung bình qua ba seed trên 256 ảnh validation. Đồ thị gradient dùng seed 42.}
+\end{frame}
+
+\section{KẾT LUẬN}
+\begin{frame}{Cách tổ chức pixel ảnh hưởng đến kết quả}
+\small
+\point{E1\quad /\quad Cấu trúc không gian}
+  {CNN đạt accuracy cao nhất trong ba baseline. Lỗi còn tập trung ở các lớp áo có hình dáng gần nhau.}
+\point{E2\quad /\quad Đặc trưng cục bộ}
+  {Với cùng số token, CNN-stem cho kết quả cao hơn patch. Chênh lệch giữa hai cách tính attention nhỏ hơn nhiều.}
+\point{E3\quad /\quad Thứ tự đầu vào}
+  {Đọc theo hàng tốt hơn đọc theo patch ở cả LSTM và GRU. Kết quả giảm mạnh khi đổi thứ tự hàng sau khi train.}
+\par\medskip\footnotesize \weblink{https://dathuynh1108.github.io/CO5085-deep-learning/e1.html}{Notebook E1}
+\hfill
+\weblink{https://dathuynh1108.github.io/CO5085-deep-learning/e2.html}{Notebook E2}
+\hfill
+\weblink{https://dathuynh1108.github.io/CO5085-deep-learning/e3.html}{Notebook E3}
+\end{frame}
+
+\end{document}

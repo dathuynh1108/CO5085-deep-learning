@@ -1,16 +1,16 @@
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
 \begin{tabularx}{\linewidth}{@{}Xrrr@{}}
 \toprule
-Seed & Đủ loss (\%) & Bỏ BAS-Loss (\%) & Chênh lệch (đpt)\\
+Seed & FULL (\%) & NO\_BAS (\%) & Chênh lệch (đpt)\\
 \midrule
 42 & 79,15 & 78,36 & +0,79\\
 43 & 78,49 & 77,98 & +0,51\\
 44 & 79,42 & 79,32 & +0,10\\
 \midrule
-\multicolumn{3}{@{}l}{Trung bình $\pm$ SD của chênh lệch} & $+0{,}47 \pm 0{,}34$\\
+\multicolumn{3}{@{}l}{Trung bình $\pm$ độ lệch chuẩn của chênh lệch} & $+0{,}47 \pm 0{,}34$\\
 \bottomrule
 \end{tabularx}
-\caption{Chênh lệch mIoU của PIDNet-S đủ loss trừ PIDNet-S bỏ BAS-Loss ở từng cặp seed. Đpt là điểm phần trăm.}
+\caption[Chênh lệch mIoU ở từng cặp cùng seed.]{Chênh lệch mIoU giữa FULL và NO\_BAS trong từng cặp cùng seed, tính bằng điểm phần trăm (đpt).}
 \label{tab:a2-paired}
 \end{table}

@@ -10,7 +10,7 @@ AI được sử dụng trong quá trình tìm hiểu phương pháp, phát tri�
 | E1–E3 | Tìm hiểu API mô hình và tối ưu trong PyTorch; rà soát attention tự viết, biểu diễn ảnh thành chuỗi và cách diễn giải kết quả so sánh. |
 | A1 | Hỗ trợ chuẩn bị và chia tập Food-101, tra cứu API trọng số pretrained, thiết kế các cấu hình fine-tuning và phân tích kết quả ResNet18, Swin-T. |
 | A2 | Hỗ trợ tích hợp PIDNet-S từ mã nguồn của tác giả, thiết kế đối chứng BAS-Loss và chạy thử phần inference trên video CamVid. |
-| Trình bày | Hỗ trợ cú pháp LaTeX và kiểm tra cách trình bày công thức toán học trong báo cáo, notebook; hỗ trợ xây dựng landing page nhanh chóng. |
+| Trình bày | Hỗ trợ cú pháp LaTeX, kiểm tra công thức, biên tập báo cáo và notebook, soạn slide thuyết trình và xây dựng trang web cho từng bài. |
 
 AI cũng hỗ trợ thực thi notebook trên GPU và đối chiếu bảng, hình trong báo cáo và trên landing page với output của các lượt chạy. Báo cáo A2 dẫn riêng nguồn dữ liệu CamVid và kết quả công bố của PIDNet.
 

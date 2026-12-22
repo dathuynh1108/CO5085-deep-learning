@@ -1,0 +1,374 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\input{theme.tex}
+\newcommand{\shortname}{A2 · PIDNet-S}
+\graphicspath{{../reports/assignment2/notebook-evidence/figures/}{../reports/assignment2/assets/pidnet/}}
+\title{PIDNet và phân đoạn ảnh đường phố}
+\begin{document}
+\cover{PIDNet và phân đoạn ảnh đường phố}
+  {PIDNet: A Real-Time Semantic Segmentation Network Inspired by PID Controllers\par\medskip Jiacong Xu, Zixiang Xiong và Shankar P. Bhattacharyya}
+  {architecture}
+  {\href{https://openaccess.thecvf.com/content/CVPR2023/papers/Xu_PIDNet_A_Real-Time_Semantic_Segmentation_Network_Inspired_by_PID_Controllers_CVPR_2023_paper.pdf}{CVPR 2023, tr. 19529–19539 $\nearrow$}}
+
+\section{BÀI BÁO · VẤN ĐỀ CỦA MẠNG HAI NHÁNH}
+\begin{frame}{Ngữ cảnh có thể lấn át chi tiết ở ranh giới}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.51\linewidth}
+    \centering \photo{5.25cm}{pid-analogy}
+  \end{column}
+  \begin{column}{0.45\linewidth}
+    \point{Chi tiết và ngữ cảnh}
+      {Ở độ phân giải cao, mạng giữ được cột đèn mảnh. Ở độ phân giải thấp, cả vùng xung quanh có thể được nhận diện là tòa nhà.}
+    \point{Overshoot}
+      {Nếu đặc trưng ngữ cảnh chi phối khi hai nhánh kết hợp, vùng dự đoán tòa nhà có thể phủ lên thân cột. Xu và cộng sự liên hệ lỗi này với overshoot của bộ điều khiển PI.}
+  \end{column}
+\end{columns}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Hình 3, so sánh bộ điều khiển PID và mạng phân đoạn hai nhánh}
+\end{frame}
+
+\section{BÀI BÁO · Ý TƯỞNG CHÍNH}
+\begin{frame}{Từ tín hiệu theo thời gian đến biên trong ảnh}
+\small
+\[
+ u(t)=K_P e(t)+K_I\int_0^t e(\tau)\,d\tau+K_D\frac{de(t)}{dt}
+\]
+
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Bộ điều khiển PID} & \textbf{Vai trò trong mạng} \\
+\midrule
+P · Proportional & Sai số hiện tại & Giữ chi tiết cục bộ \\
+I · Integral & Sai số tích lũy & Tổng hợp ngữ cảnh \\
+D · Derivative & Tốc độ thay đổi sai số & Xác định ranh giới giữa các lớp \\
+\bottomrule
+\end{tabular*}}
+\highlight{Trong ảnh, chuyển tiếp từ lòng đường sang vỉa hè diễn ra theo vị trí. Mạng học đặc trưng biên từ dữ liệu thay vì tính đạo hàm theo thời gian.}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Mục 3 · Công thức PID ở dạng liên tục}
+\end{frame}
+
+\section{BÀI BÁO · KIẾN TRÚC}
+\begin{frame}{Ba nhánh cùng xuất phát từ đặc trưng ở tỷ lệ 1/8}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.63\linewidth}
+    \centering \photo{5.25cm}{architecture}
+  \end{column}
+  \begin{column}{0.33\linewidth}
+    \point{P   /   Chi tiết}
+      {Duy trì tỷ lệ 1/8 để giữ vị trí của vật thể nhỏ.}
+    \point{I   /   Ngữ cảnh}
+      {Giảm dần đến 1/64, sau đó dùng PAPPM và nội suy về 1/8.}
+    \point{D   /   Biên}
+      {Học vị trí ranh giới giữa các lớp. Đặc trưng biên điều chỉnh cách trộn P và I.}
+  \end{column}
+\end{columns}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Hình 4 · Kiến trúc PIDNet}
+\end{frame}
+
+\section{BÀI BÁO · TRAO ĐỔI GIỮA P VÀ I}
+\begin{frame}{Pag chọn lượng ngữ cảnh cần đưa vào nhánh P}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{pag}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{Tính độ tương đồng}
+      {Hai vector p và i ở cùng vị trí được chiếu về cùng số chiều. Sigmoid đưa tích vô hướng về khoảng từ 0 đến 1.}
+    \begin{align*}
+     \alpha &= \sigma\big(\langle f_p(p), f_i(i)\rangle\big) \\
+     y_{\mathrm{Pag}} &= (1-\alpha)p+\alpha i
+    \end{align*}
+  \end{column}
+\end{columns}
+\highlight{Khi $\alpha$ nhỏ, nhánh P giữ phần lớn chi tiết ban đầu. Khi $\alpha$ lớn, ngữ cảnh từ I đóng góp nhiều hơn tại vị trí đó.}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Hình 5 và công thức (7), (8)}
+\end{frame}
+
+\section{BÀI BÁO · NHÁNH I}
+\begin{frame}{PAPPM xử lý các mức ngữ cảnh song song}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{DAPPM}
+      {Mỗi mức nhận thêm đầu ra của mức trước. Các mức phải xử lý lần lượt nên thời gian tổng hợp ngữ cảnh tăng.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{PAPPM}
+      {Pooling với cửa sổ 5 $\times$ 5, 9 $\times$ 9, 17 $\times$ 17 và toàn ảnh. Mỗi mức cộng với cùng đặc trưng gốc. Grouped convolution xử lý bốn mức song song.}
+  \end{column}
+\end{columns}
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Khối ngữ cảnh} & \textbf{Kết hợp cuối} & \textbf{mIoU} & \textbf{FPS} \\
+\midrule
+DAPPM & Light-Bag & 78,8\% & 83,7 \\
+PAPPM & Light-Bag & 78,8\% & 93,2 \\
+\bottomrule
+\end{tabular*}}
+\highlight{Giữ nguyên Light-Bag, tác giả đo được thêm 9,5 FPS khi thay DAPPM bằng PAPPM. Hai cấu hình đạt cùng mIoU ở độ chính xác công bố.}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Bảng 3, PIDNet-S trên Cityscapes với Light-Bag}
+\end{frame}
+
+\section{BÀI BÁO · NHÁNH D}
+\begin{frame}{Light-Bag dùng tín hiệu biên để kết hợp P và I}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.51\linewidth}
+    \centering \photo{5.25cm}{bag}
+  \end{column}
+  \begin{column}{0.45\linewidth}
+    \point{Hệ số $\beta=\sigma(d)$}
+      {Ở gần biên, giá trị $\beta$ lớn làm tăng ảnh hưởng của chi tiết từ P. Ở vùng đồng nhất, thông tin ngữ cảnh từ I có thể đóng góp nhiều hơn.}
+    \point{Hai phép chiếu 1 $\times$ 1}
+      {Bag dùng convolution 3 $\times$ 3 sau khi trộn. Light-Bag giữ kết nối trực tiếp ở cả hai nhánh rồi cộng kết quả của hai phép chiếu.}
+  \end{column}
+\end{columns}
+\[
+ y_{\text{Light-Bag}} =
+ g_p\big(p+(1-\beta)\odot i\big)+g_i\big(i+\beta\odot p\big)
+\]
+\vfill\source{Xu và cộng sự · CVPR 2023 · Hình 7 · Bag bên trái và Light-Bag bên phải}
+\end{frame}
+
+\section{BÀI BÁO · HÀM MỤC TIÊU}
+\begin{frame}{Phát hiện biên và phân loại tại biên là hai nhiệm vụ}
+\small
+\[\mathcal L=0{,}4\ell_0+20\ell_1+\ell_2+\ell_3\]
+
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Vị trí giám sát} & \textbf{Tín hiệu học} \\
+\midrule
+$\ell_0$ · Auxiliary & Sau Pag đầu tiên & Nhãn lớp \\
+$\ell_1$ · Boundary & Đầu dự đoán biên & Weighted binary cross-entropy \\
+$\ell_2$ · Main & Đầu phân đoạn chính & Nhãn lớp ở pixel hợp lệ \\
+$\ell_3$ · BAS & Đầu phân đoạn chính & Nhãn lớp khi điểm biên $>$ 0,8 \\
+\bottomrule
+\end{tabular*}}
+\highlight{Mạng có thể nhận ra đường viền của cột nhưng vẫn gán nhãn tòa nhà cho pixel đó. Khi đó $\ell_1$ có thể nhỏ, còn $\ell_3$ vẫn phạt lỗi phân loại.}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Công thức (5), (6) · BAS-Loss}
+\end{frame}
+
+\section{BÀI BÁO · ABLATION STUDY}
+\begin{frame}{BAS-Loss tăng mIoU trước khi tác giả thêm OHEM}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Thành phần được thêm lần lượt} & \textbf{mIoU} & \textbf{Chênh lệch} \\
+\midrule
+Hai đầu phân đoạn & 78,8\% & — \\
+Giám sát biên & 79,9\% & +1,1 điểm \\
+BAS-Loss & 80,5\% & +0,6 điểm \\
+OHEM & 80,9\% & +0,4 điểm \\
+\bottomrule
+\end{tabular*}}
+\par\medskip OHEM ưu tiên pixel mà mạng gán xác suất thấp cho lớp đúng. Nhiều pixel khó cũng nằm sát biên nên hai cách chọn pixel có thể trùng nhau.
+\highlight{Khi đã dùng OHEM, BAS-Loss còn cải thiện mIoU của PIDNet-S trên CamVid bao nhiêu?}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Bảng 4 · PIDNet-L trên Cityscapes}
+\end{frame}
+
+\section{THỰC NGHIỆM · CAMVID}
+\begin{frame}{Tỷ lệ pixel chênh lệch lớn giữa 11 lớp}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.54\linewidth}
+    \centering \photo{5.25cm}{eda_class_distribution_report}
+  \end{column}
+  \begin{column}{0.42\linewidth}
+    \point{701 ảnh đường phố}
+      {367 train, 101 validation và 233 test theo danh sách PIDNet. Mỗi ảnh có kích thước 960 $\times$ 720.}
+    \point{Ba lớp chiếm 77,62\%}
+      {Road, Building và Sky chiếm hơn ba phần tư số pixel hợp lệ trong tập train. Bicyclist chỉ chiếm 0,31\%.}
+    \point{mIoU}
+      {Tính IoU = TP / (TP + FP + FN) cho từng lớp rồi lấy trung bình. Mỗi lớp có cùng trọng số.}
+  \end{column}
+\end{columns}
+\vfill\source{CamVid · University of Cambridge · Phân bố pixel và số ảnh theo lớp trên tập train}
+\end{frame}
+
+\section{DATASET VÀ DATALOADER}
+\begin{frame}{Ảnh, mask phân đoạn và nhãn biên phải khớp nhau}
+\small
+{\centering \photo{3.55cm}{eda_examples_augmentation}\par}\smallskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Tạo nhãn biên}
+      {Ánh xạ bảng màu sang 11 lớp, bỏ qua mã 255. Dùng Canny trên mask rồi làm dày biên với cửa sổ 4 $\times$ 4.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Augmentation đồng bộ}
+      {Scale từ 0,5 đến 2, crop 960 $\times$ 720 và lật ngang với xác suất 50\%. Dùng bilinear cho RGB, nearest-neighbor cho hai mask.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{THIẾT KẾ ĐỐI CHỨNG · PIDNET-S}
+\begin{frame}{Hai cấu hình chỉ khác thành phần BAS-Loss}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Thành phần} & \textbf{FULL} & \textbf{NO\_BAS} \\
+\midrule
+Ba nhánh P, I, D và Light-Bag & Có & Có \\
+Auxiliary, boundary và main loss & Có & Có \\
+OHEM cho đầu ra chính & Có & Có \\
+BAS-Loss trên pixel biên dự đoán & Có & Không \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Cùng trọng số ban đầu}
+      {Dùng checkpoint pretrained trên Cityscapes. Thay đầu phân loại 19 lớp bằng 11 lớp rồi cập nhật toàn bộ 7.718.871 tham số.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{So sánh theo cặp}
+      {Mỗi cấu hình chạy với seed 42, 43 và 44. Hai lượt trong một cặp dùng chung cách khởi tạo, thứ tự ảnh và augmentation.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{HUẤN LUYỆN · SÁU LƯỢT $\times$ 200 EPOCH}
+\begin{frame}{Chọn checkpoint theo mIoU trên validation}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{training_curves}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{SGD và lịch poly}
+      {Learning rate ban đầu 0,001, momentum 0,9 và weight decay 0,0005. DataLoader xáo trộn 367 ảnh mỗi epoch, batch size 12 và giữ cả 7 ảnh của batch cuối.}
+    \point{Ở seed 42}
+      {FULL đạt mIoU validation cao nhất tại epoch 21, NO\_BAS tại epoch 30. Hai cấu hình khác hàm loss nên dùng cùng chỉ số mIoU để so sánh.}
+  \end{column}
+\end{columns}
+\vfill\source{PIDNet-S · RTX 5090, FP32 · Đường cong ở seed 42}
+\end{frame}
+
+\section{KẾT QUẢ · 233 ẢNH TEST}
+\begin{frame}{BAS-Loss tăng trung bình 0,47 điểm phần trăm mIoU}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Seed} & \textbf{FULL (\%)} & \textbf{NO\_BAS (\%)} & \textbf{Chênh lệch (điểm)} \\
+\midrule
+42 & 79,15 & 78,36 & +0,79 \\
+43 & 78,49 & 77,98 & +0,51 \\
+44 & 79,42 & 79,32 & +0,10 \\
+Trung bình $\pm$ SD & 79,02 $\pm$ 0,48 & 78,55 $\pm$ 0,69 & +0,47 $\pm$ 0,34 \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Cả ba cặp cùng chiều}
+      {FULL đạt mIoU cao hơn trong từng cặp. Macro-Dice trung bình cũng tăng từ 86,88\% lên 87,28\%.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Mức tăng phụ thuộc seed}
+      {Chênh lệch dao động từ 0,10 đến 0,79 điểm. Ba seed trên một cách chia dữ liệu chưa cho biết hiệu quả trên những cảnh đường phố khác.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{ĐỐI CHIẾU · CAMVID}
+\begin{frame}{Checkpoint của tác giả đạt 80,10\% mIoU trên CamVid}
+\small
+{\small\renewcommand{\arraystretch}{1.24}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{PIDNet-S} & \textbf{Ảnh train} & \textbf{mIoU} & \textbf{GPU} & \textbf{FPS} \\
+\midrule
+Bài báo & 468 & 80,10\% & RTX 3090 & 153,70 \\
+Checkpoint tác giả & 468 & 80,10\% & RTX 5090 & 231,92 \\
+FULL & 367 & 79,02\% & RTX 5090 & 232,54 \\
+NO\_BAS & 367 & 78,55\% & RTX 5090 & — \\
+\bottomrule
+\end{tabular*}}
+\medskip
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.47\linewidth}
+    \point{Vì sao có 468 ảnh train?}
+      {Tác giả gộp 367 ảnh train với 101 ảnh validation. A2 giữ riêng validation để chọn checkpoint. Khoảng cách 1,08 điểm còn chịu ảnh hưởng của cách train.}
+  \end{column}
+  \begin{column}{0.49\linewidth}
+    \point{Cách đọc cột FPS}
+      {A2 đo riêng forward pass, batch 1. FPS của FULL dùng seed 42, mIoU lấy trung bình ba seed. GPU khác nhau nên không thể suy ra A2 tối ưu tốc độ hơn.}
+  \end{column}
+\end{columns}
+\vfill\source{Xu và cộng sự · CVPR 2023 · Bảng 5 · Thực nghiệm A2 trên 233 ảnh test CamVid}
+\end{frame}
+
+\section{PHÂN TÍCH LỖI · IOU THEO LỚP}
+\begin{frame}{Cột và người đi xe đạp cải thiện nhiều nhất}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{per_class_iou}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{Column\_Pole tăng 2,17 điểm}
+      {IoU tăng từ 43,72\% lên 45,89\%. Riêng lớp cột đóng góp gần 0,20 điểm vào chênh lệch mIoU chung.}
+    \point{5 trong 11 lớp tăng IoU}
+      {Bicyclist tăng 1,54 điểm. Road giảm 0,11 điểm. Mức cải thiện tập trung ở một số lớp có ít pixel.}
+  \end{column}
+\end{columns}
+\vfill\source{IoU trên tập test · Trung bình qua ba seed}
+\end{frame}
+
+\section{PHÂN TÍCH LỖI · DỰ ĐOÁN TRÊN TẬP TEST}
+\begin{frame}{Một số cột mảnh vẫn bị lẫn vào tòa nhà}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.58\linewidth}
+    \centering \photo{5.25cm}{qualitative_comparison_report}
+  \end{column}
+  \begin{column}{0.38\linewidth}
+    \point{So sánh cùng khung hình}
+      {Bốn cột lần lượt là ảnh gốc, ground truth, FULL và NO\_BAS. Vùng đen trong ground truth được bỏ qua khi tính chỉ số.}
+    \point{Lỗi còn lại}
+      {Ở seed 42, FULL vẫn gán 20,40\% pixel của lớp cột cho Building. IoU toàn lớp chưa tách được lỗi sát biên và lỗi bên trong vật thể.}
+  \end{column}
+\end{columns}
+\vfill\source{CamVid · Ba ảnh test với hai checkpoint ở seed 42}
+\end{frame}
+
+\section{VIDEO DEMO · CAMVID 0005VD}
+\begin{frame}{PIDNet-S xử lý 869 khung hình đường phố}
+\small
+\begin{columns}[onlytextwidth,c]
+  \begin{column}{0.41\linewidth}
+    \centering \photo{5.25cm}{video_demo_frames}
+  \end{column}
+  \begin{column}{0.55\linewidth}
+    \point{Từ ảnh đầu vào đến mask}
+      {5,675 ms mỗi khung hình, gồm chuẩn hóa, chạy mô hình và chọn lớp cho từng pixel.}
+    \point{Tính cả đọc, vẽ và ghi video}
+      {63,77 FPS trên RTX 5090. Đoạn video dài 29 giây và giữ tốc độ phát gốc 29,97 FPS.}
+    \weblink{https://dathuynh1108.github.io/CO5085-deep-learning/a2-media/demo.mp4}{Mở video có ảnh gốc và lớp phủ}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{KẾT LUẬN · GIỚI HẠN CỦA THỰC NGHIỆM}
+\begin{frame}{BAS-Loss bổ sung tín hiệu cho một số lớp ít pixel}
+\small
+\point{Đóng góp của PIDNet}
+  {Nhánh D học vị trí biên để điều chỉnh kết hợp giữa chi tiết và ngữ cảnh. BAS-Loss bổ sung lỗi phân loại ở những vị trí mà đầu biên phát hiện được.}
+\point{Kết quả trên CamVid}
+  {Giữ nguyên ba nhánh và OHEM, FULL cao hơn NO\_BAS trung bình 0,47 điểm phần trăm mIoU. Hiệu quả rõ nhất ở lớp cột, nhưng không đồng đều trên 11 lớp.}
+\point{Giới hạn}
+  {Kết quả áp dụng cho PIDNet-S trên một cách chia CamVid. Để đo trực tiếp chất lượng đường biên, có thể so sánh IoU trong dải hẹp quanh biên với IoU bên trong vật thể.}
+\par\medskip\footnotesize \weblink{https://doi.org/10.1109/CVPR52729.2023.01871}{DOI 10.1109/CVPR52729.2023.01871}
+\hfill
+\weblink{https://dathuynh1108.github.io/CO5085-deep-learning/a2.html}{Notebook và báo cáo A2}
+\end{frame}
+
+\end{document}
