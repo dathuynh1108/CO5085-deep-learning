@@ -1,0 +1,39 @@
+<div class="container">
+  <div class="breadcrumb"><a href="index.html">Trang chủ</a> / {name} / {dataset}</div>
+  <section class="detail-hero">
+    <div>
+      <span class="mono">Huỳnh Thành Đạt · 2570161</span>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+    </div>
+    <div class="detail-meta">
+      <span class="mono">{dataset}</span>
+      <strong>{sample}</strong>
+      <p>{counts}</p>
+      <div class="small-links">
+        <a class="text-link" href="{notebook}">Notebook {name} ↗</a>
+        <a class="text-link" href="reports/{bundle}.pdf">Báo cáo PDF ↗</a>
+        <a class="text-link" href="slides/{bundle}.pdf">Slide ↗</a>
+      </div>
+    </div>
+  </section>
+  <div class="detail-layout">
+    <nav class="detail-aside" aria-label="Mục lục">
+      <span class="mono">Nội dung {name}</span>
+      {toc}
+    </nav>
+    <article class="detail-content">
+      {body}
+      <section class="detail-section" id="files">
+        <h2>Notebook, báo cáo và slide</h2>
+        <div class="downloads">
+          <a href="{notebook}">{name}.ipynb ↗</a>
+          <a href="reports/{bundle}.pdf">Báo cáo PDF</a>
+          <a href="slides/{bundle}.pdf">Slide PDF</a>
+          <a href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/slides/{bundle}.tex">LaTeX</a>
+        </div>
+      </section>
+    </article>
+  </div>
+  <a class="next-assignment" href="{next_page}.html"><div><p>Bài tiếp theo · {next_code}</p><h3>{next_title}</h3></div><span>→</span></a>
+</div>

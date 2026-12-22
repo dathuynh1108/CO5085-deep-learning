@@ -1,0 +1,28 @@
+Thư viện cần dùng
+Thiết bị và cấu hình
+Bảng màu gốc của CamVid
+Ghép ảnh với mask theo danh sách của PIDNet
+Ánh xạ màu sang lớp và tạo nhãn biên
+Kích thước ảnh và pixel ngoài bảng màu
+Tỷ lệ pixel và số ảnh chứa từng lớp
+Augmentation đồng bộ và DataLoader
+Ảnh, mask và biên trước và sau augmentation
+Nguồn kiến trúc PIDNet
+Residual block và segmentation head
+PAPPM
+Pag và Light-Bag
+Ba nhánh P, I và D của PIDNet-S
+Nạp trọng số theo tên và kích thước
+Checkpoint pretrained
+OHEM và boundary loss
+Bốn thành phần loss, IoU và Dice
+Train và validation theo epoch
+Sáu lượt huấn luyện PIDNet-S
+Kết quả theo seed và chênh lệch mIoU
+Learning curves, confusion matrix, IoU từng lớp và mask
+Đánh giá checkpoint tác giả
+Đo thời gian inference
+Đọc video đường phố CamVid
+Dự đoán mask cho từng khung hình
+Ghép ảnh gốc và kết quả phân đoạn
+Tốc độ xử lý và khung hình minh họa

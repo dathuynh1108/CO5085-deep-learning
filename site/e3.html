@@ -1,0 +1,42 @@
+<section class="detail-section" id="setup">
+<h2>LSTM, GRU và hai mô hình đối chứng</h2>
+<p>LSTM và GRU đều đọc ảnh theo hàng hoặc theo patch 4 × 4. Hai kiến trúc MLP và CNN từ E1 được huấn luyện lại trong E3 để đối chiếu với bốn cấu hình LSTM và GRU.</p>
+<!--CELLS 1-2-->
+</section>
+<section class="detail-section" id="data">
+<h2>Ảnh đầu vào và phép chuẩn hóa</h2>
+<p>Tập dữ liệu ban đầu gồm 60.000 ảnh xám kích thước 28 × 28. Mỗi lớp có 5.400 ảnh trong tập train và 600 ảnh trong tập validation sau khi chia phân tầng. Cả sáu cấu hình dùng chung giá trị trung bình và độ lệch chuẩn tính trên tập train. Sau chuẩn hóa, giá trị pixel trên tập train nằm trong khoảng từ −0,810 đến 2,024.</p>
+<!--CELLS 3-7-->
+</section>
+<section class="detail-section" id="method">
+<h2>Từ chuỗi điểm ảnh đến nhãn dự đoán</h2>
+<p>Đọc từ trên xuống tạo chuỗi 28 hàng, mỗi bước nhận 28 điểm ảnh. Đọc từng patch từ trái sang phải rồi xuống hàng tạo chuỗi 49 bước, mỗi bước nhận 16 điểm ảnh. Khi đổi cách đọc, cả độ dài chuỗi và số đầu vào mỗi bước đều thay đổi.</p>
+<p>LSTM và GRU đều dùng trạng thái ẩn 128 chiều ở bước cuối để phân loại. LSTM duy trì thêm cell state. GRU dùng reset gate và update gate, với 61.962 tham số khi đọc theo hàng, so với 82.186 tham số của LSTM.</p>
+<!--CELLS 8-11-->
+</section>
+<section class="detail-section" id="training">
+<h2>Huấn luyện và chọn checkpoint</h2>
+<p>Mỗi cấu hình chạy 30 epoch với ba seed 42, 43 và 44. AdamW cập nhật trọng số sau khi chuẩn gradient được giới hạn ở mức 1. Mỗi lần chạy giữ checkpoint có accuracy cao nhất trên tập validation. Nếu accuracy bằng nhau, ưu tiên checkpoint có loss thấp hơn.</p>
+<!--CELLS 12-15-->
+</section>
+<section class="detail-section" id="curves">
+<h2>Loss và accuracy của sáu cấu hình</h2>
+<p>Ở seed 42, hàng trên thể hiện cross-entropy loss và hàng dưới thể hiện accuracy. Mỗi cột so sánh kết quả trên tập train và tập validation của cùng một mô hình.</p>
+<!--CELLS 16-16-->
+</section>
+<section class="detail-section" id="order">
+<h2>Ảnh hưởng của việc đảo thứ tự token</h2>
+<p>Trên cùng 256 ảnh thuộc tập validation, các mô hình giữ nguyên trọng số khi thay đổi thứ tự đọc. Accuracy trung bình của LSTM đọc theo hàng đạt 90,76% ở thứ tự gốc, giảm còn 25,65% khi đảo ngược và 41,93% khi dùng một hoán vị cố định.</p>
+<p>Đồ thị bên phải đo độ nhạy của loss với từng token đầu vào ở seed 42. Với LSTM đọc theo hàng, chuẩn gradient trung bình ở hàng đầu là 0,2152, lớn hơn mức 0,0826 ở hàng cuối. Độ nhạy còn phụ thuộc vào nội dung ảnh nên chưa thể suy ra mạng ghi nhớ được bao nhiêu bước.</p>
+<!--CELLS 17-19-->
+</section>
+<section class="detail-section" id="results">
+<h2>Accuracy và số tham số của sáu cấu hình</h2>
+<p>Trên 10.000 ảnh thuộc tập test, GRU đọc theo hàng đạt accuracy trung bình 90,17%, gần với MLP (90,02%) dù chỉ dùng khoảng 26% số tham số của MLP. CNN đạt mức cao nhất với 92,54%. So với cách đọc theo patch, đọc theo hàng cải thiện 1,60 điểm phần trăm ở LSTM và 1,99 điểm phần trăm ở GRU.</p>
+<!--CELLS 20-22-->
+</section>
+<section class="detail-section" id="errors">
+<h2>Phân tích lỗi theo lớp</h2>
+<p>Trong 1.000 ảnh Shirt ở tập test, GRU đọc theo hàng nhận đúng 710 ảnh và nhầm 134 ảnh thành T-shirt/top ở seed 42. Cặp nhãn có số lỗi cao thứ hai là Coat bị nhận thành Pullover với 83 ảnh. Các ảnh minh họa được chọn theo độ tin cậy của dự đoán sai.</p>
+<!--CELLS 23-24-->
+</section>

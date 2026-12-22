@@ -1,0 +1,41 @@
+<section class="detail-section" id="setup">
+<h2>Thiết lập thí nghiệm</h2>
+<p>Softmax, MLP và CNN đều khởi tạo trọng số ngẫu nhiên. Mỗi mô hình được huấn luyện với ba seed 42, 43 và 44 trên cùng một cách chia dữ liệu.</p>
+<!--CELLS 1-2-->
+</section>
+<section class="detail-section" id="data">
+<h2>Ảnh gốc và phân bố nhãn</h2>
+<p>Fashion-MNIST cung cấp 60.000 ảnh xám kích thước 28 × 28 cho giai đoạn phát triển mô hình. Năm nhãn đầu tiên minh họa cách ánh xạ mã số sang tên lớp. Sau khi chia phân tầng, mỗi lớp có 5.400 ảnh trong tập train và 600 ảnh trong tập validation.</p>
+<!--CELLS 3-4-->
+</section>
+<section class="detail-section" id="pixels">
+<h2>Phân bố điểm ảnh trước và sau chuẩn hóa</h2>
+<p>Hai biểu đồ dùng cùng 1.000 ảnh train. Sau chuẩn hóa, giá trị trung bình của mẫu là 0,0019 và độ lệch chuẩn là 0,993. Hai số này lệch nhẹ so với 0 và 1 vì phép chuẩn hóa dùng thống kê của toàn bộ 54.000 ảnh train.</p>
+<p>Ở độ phân giải này, đường viền của áo sơ mi và áo thun khá giống nhau. Confusion matrix ở cuối bài cho biết mức độ nhầm giữa hai lớp.</p>
+<!--CELLS 5-7-->
+</section>
+<section class="detail-section" id="method">
+<h2>Ba kiến trúc phân loại ảnh</h2>
+<p>Softmax và MLP cùng nhận một vector gồm 784 điểm ảnh. MLP bổ sung hai lớp ẩn với hàm kích hoạt ReLU. CNN giữ cấu trúc hai chiều qua hai khối convolution và max pooling. Riêng lớp Linear từ 3.136 xuống 128 đặc trưng chiếm khoảng 95% trong tổng số 421.738 tham số của CNN.</p>
+<!--CELLS 8-8-->
+</section>
+<section class="detail-section" id="training">
+<h2>Huấn luyện và chọn checkpoint</h2>
+<p>Mỗi lần chạy kéo dài 30 epoch với AdamW và batch size 256. Checkpoint được chọn theo accuracy cao nhất trên tập validation. Nếu accuracy bằng nhau, ưu tiên checkpoint có loss thấp hơn.</p>
+<!--CELLS 9-10-->
+</section>
+<section class="detail-section" id="curves">
+<h2>Loss và accuracy trên tập train và validation</h2>
+<p>Các đường cong minh họa lần chạy với seed 42. Ở epoch cuối, loss trung bình của CNN qua ba seed là 0,0188 trên tập train và 0,2932 trên tập validation.</p>
+<!--CELLS 11-11-->
+</section>
+<section class="detail-section" id="results">
+<h2>Kết quả trên 10.000 ảnh thuộc tập test</h2>
+<p>Qua ba seed, accuracy trung bình tăng từ 84,60% với softmax lên 89,85% với MLP và 92,60% với CNN. MLP cải thiện 5,25 điểm phần trăm dù vẫn dùng cùng vector đầu vào. CNN tăng thêm 2,75 điểm phần trăm, đồng thời có nhiều tham số hơn MLP.</p>
+<!--CELLS 12-14-->
+</section>
+<section class="detail-section" id="errors">
+<h2>Nhầm lẫn giữa áo sơ mi và áo thun</h2>
+<p>Ở seed 42, softmax nhận nhầm 170 ảnh Shirt thành T-shirt/top. CNN giảm số lỗi theo hướng này xuống còn 95 ảnh. Shirt vẫn là lớp có recall thấp nhất của CNN, đạt 76,2%. Các ảnh minh họa là những dự đoán sai có độ tin cậy cao nhất.</p>
+<!--CELLS 15-16-->
+</section>

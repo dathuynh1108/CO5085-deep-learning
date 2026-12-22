@@ -1,0 +1,16 @@
+Thư viện và thiết bị
+Cấu hình cho ba mô hình
+Năm nhãn đầu tiên của Fashion-MNIST
+Chia tập và tính mean, std trên tập train
+Phân bố pixel trước và sau chuẩn hóa
+Ảnh mẫu của 10 lớp
+DataLoader
+Kiến trúc và số tham số
+Train và validation trong một epoch
+Huấn luyện ba mô hình với ba seed
+Loss và accuracy qua 30 epoch
+Đọc tập test
+Đánh giá checkpoint của từng lượt
+Accuracy và chi phí theo mô hình
+Confusion matrix và ảnh dự đoán sai
+Các lớp thường nhầm lẫn

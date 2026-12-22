@@ -1,136 +1,144 @@
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A2 · Phân đoạn ảnh đường phố bằng PIDNet-S · CO5085</title>
-  <meta name="description" content="Phân tích PIDNet (CVPR 2023) và thực nghiệm về giám sát phân đoạn theo biên trên CamVid.">
-  <meta name="theme-color" content="#263e35">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
-</head>
-<body>
-<a class="skip-link" href="#main">Đến nội dung chính</a>
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="index.html" aria-label="Trang chủ CO5085"><span class="wordmark">CO5085<b>.</b></span><span class="brand-meta">HỌC SÂU<br>HỌC KỲ 261</span></a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Mở điều hướng">Danh mục <span class="menu-icon" aria-hidden="true"></span></button>
-    <nav class="main-nav" id="site-nav" aria-label="Điều hướng chính">
-      <a href="index.html#exercises">Bài tập E1–E3</a>
-      <a href="a1.html">Bài tập lớn A1</a>
-      <a href="a2.html" aria-current="page">Bài tập lớn A2</a>
-      <a href="index.html#reports">Báo cáo</a>
-    </nav>
-    <a class="header-link" href="https://github.com/dathuynh1108/CO5085-deep-learning">GitHub <span aria-hidden="true">↗</span></a>
-  </div>
-</header>
-<main id="main" class="container">
-  <nav class="breadcrumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">A2</span></nav>
-  <section class="detail-hero">
-    <div>
-      <span class="tag elective">Bài tập lớn A2</span>
-      <h1>Phân đoạn ảnh đường phố bằng PIDNet-S</h1>
-      <p>Nghiên cứu kiến trúc ba nhánh của PIDNet (CVPR 2023) và đóng góp của giám sát phân đoạn theo biên trên CamVid ở độ phân giải gốc 960×720.</p>
-      <div class="hero-actions">
-        <a class="button" href="#notebook">Notebook thực nghiệm A2</a>
-      </div>
-    </div>
-    <div class="detail-meta">
-      <span class="mono">Phạm vi thực nghiệm</span>
-      <strong>PIDNet-S · Đối chứng BAS-Loss</strong>
-      <p><!--A2_STATUS--><!--/A2_STATUS--></p>
-    </div>
-  </section>
-  <div class="detail-layout">
-    <aside class="detail-aside" aria-label="Mục lục trang A2">
-      <span class="mono">Mục lục</span>
-      <a href="#paper">01 · Phân tích PIDNet</a>
-      <a href="#data">02 · Dữ liệu</a>
-      <a href="#method">03 · Phương pháp</a>
-      <a href="#results">04 · Kết quả</a>
-      <a href="#notebook">05 · Notebook tái lập</a>
-      <a href="#files">06 · Báo cáo và video</a>
-    </aside>
-    <div class="detail-content">
-      <section class="detail-section" id="paper">
-        <h2>Phân tích PIDNet</h2>
-        <p class="source-note">Jiacong Xu, Zixiang Xiong và Shankar P. Bhattacharyya. <cite>PIDNet: A Real-Time Semantic Segmentation Network Inspired by PID Controllers.</cite> Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2023, tr. 19529–19539.</p>
-        <p><a class="text-link" href="https://doi.org/10.1109/CVPR52729.2023.01871">DOI 10.1109/CVPR52729.2023.01871</a> · <a class="text-link" href="https://arxiv.org/abs/2206.02066">Bản toàn văn trên arXiv</a></p>
-        <p>BiSeNet và DDRNet duy trì một luồng giữ chi tiết và một luồng học ngữ cảnh. Khi trộn các đặc trưng này, ngữ cảnh từ vùng lân cận có thể lấn át tín hiệu ở đường viền. PIDNet thêm nhánh D để dự đoán nơi nhãn chuyển nhanh, bên cạnh nhánh P giữ chi tiết và nhánh I tổng hợp ngữ cảnh.</p>
-        <p>Pag kết hợp thông tin ngữ cảnh với nhánh P dựa trên độ tương đồng đặc trưng; PAPPM tổng hợp ngữ cảnh ở nhiều tỷ lệ. Bag điều tiết sự kết hợp giữa chi tiết và ngữ cảnh bằng tín hiệu từ D. PIDNet-S sử dụng Light-Bag để giảm chi phí tính toán. Phép tương tự với bộ điều khiển PID giải thích vai trò bổ sung của ba nhánh, không đồng nhất mạng với một hệ điều khiển vật lý.</p>
-        <p>Trên CamVid, bài báo công bố PIDNet-S đạt 80,1% mIoU và 153,7 FPS trên RTX 3090. Kết quả đó dùng 468 ảnh train+validation để huấn luyện, trong khi thực nghiệm A2 giữ riêng validation để chọn checkpoint. Vì vậy, đối chiếu cần xét cả dữ liệu huấn luyện và quy trình đo tốc độ.</p>
-      </section>
-      <section class="detail-section" id="data">
-        <h2>CamVid và nhãn phân đoạn đường phố</h2>
-        <p>CamVid gồm các khung hình đường phố với nhãn phân đoạn theo pixel. Thực nghiệm sử dụng 701 ảnh ở kích thước gốc 960×720 và 11 lớp ngữ nghĩa, với các phần train, validation và test theo danh sách của tác giả PIDNet.</p>
-        <div class="specs">
-          <div class="spec"><strong>367</strong><span>ảnh train</span></div>
-          <div class="spec"><strong>101</strong><span>ảnh validation</span></div>
-          <div class="spec"><strong>233</strong><span>ảnh test</span></div>
-        </div>
-        <p>Mặt nạ màu được chuyển thành chỉ số lớp; pixel ngoài các lớp được đánh giá được bỏ qua trong loss và phép đo. Phân bố số pixel và số ảnh chứa từng lớp được khảo sát trên tập train để mô tả mất cân bằng dữ liệu. Các biến đổi hình học được áp dụng đồng bộ cho ảnh và mặt nạ khi huấn luyện.</p>
-        <figure class="a2-figure">
-          <img src="a2-media/dataset.png" alt="Phân bố pixel và số ảnh có mặt từng lớp trên tập train CamVid" loading="lazy">
-          <figcaption>Phân bố nhãn trên tập train CamVid.</figcaption>
-        </figure>
-        <p><a class="text-link" href="http://mi.eng.cam.ac.uk/research/projects/VideoRec/CamVid/">Nguồn CamVid</a> · <a class="text-link" href="https://github.com/XuJiacong/PIDNet">Cài đặt và danh sách chia tập của tác giả PIDNet</a></p>
-      </section>
-      <section class="detail-section" id="method">
-        <h2>Đối chứng giám sát phân đoạn theo biên</h2>
-        <p>Cả hai biến thể giữ nguyên PIDNet-S với ba nhánh P/I/D, Pag, PAPPM và Light-Bag. Trọng số pretrained trên Cityscapes được dùng để khởi tạo các lớp tương thích; các đầu phân đoạn được điều chỉnh từ 19 sang 11 lớp. Bản PIDNet-S đủ loss (FULL) sử dụng đầy đủ hàm mất mát, gồm phân đoạn chính, phân đoạn phụ, dự đoán biên và phân đoạn được giám sát theo biên (BAS). Bản PIDNet-S bỏ BAS-Loss (NO_BAS) chỉ bỏ thành phần BAS; kiến trúc và số tham số được giữ nguyên.</p>
-        <p>Mỗi biến thể được huấn luyện 200 epoch với ba seed 42, 43 và 44. Cả hai dùng SGD, batch 12 và FP32 ở độ phân giải 960×720. Checkpoint được chọn bằng mIoU trên validation. Sau khi hoàn tất train và chọn checkpoint, các mô hình được đánh giá trên cùng 233 ảnh test bằng mIoU, macro-Dice và IoU theo lớp.</p>
-        <p>Checkpoint CamVid do tác giả phát hành được đánh giá lại trên cùng tập test để cung cấp một mốc tham chiếu riêng. Checkpoint này được train trên 468 ảnh, nên bảng đối chiếu ghi riêng số ảnh dùng để train.</p>
-      </section>
-      <section class="detail-section" id="results">
-        <h2>Kết quả và trường hợp sai</h2>
-        <div class="table-wrap a2-results-table">
-          <table>
-            <caption>Kết quả trên tập test, trung bình ± độ lệch chuẩn mẫu qua ba seed</caption>
-            <thead><tr><th scope="col">Biến thể</th><th scope="col">mIoU</th><th scope="col">Macro-Dice</th><th scope="col">Thời gian train</th></tr></thead>
-            <tbody><!--A2_RESULTS--><!--/A2_RESULTS--></tbody>
-          </table>
-        </div>
-        <p><!--A2_FINDING--><!--/A2_FINDING--></p>
-        <figure class="a2-figure">
-          <img src="a2-media/examples.png" alt="Ảnh CamVid, ground truth và dự đoán của bản đủ loss và bản bỏ BAS-Loss" loading="lazy">
-          <figcaption>Mỗi hàng là một ảnh trong tập test CamVid. Từ trái sang phải là ảnh gốc, ground truth, dự đoán của PIDNet-S đủ loss (FULL) và dự đoán khi bỏ BAS-Loss (NO_BAS). Cả hai mô hình dùng seed 42.</figcaption>
-        </figure>
-        <h3>Đối chiếu với bài báo và checkpoint tác giả</h3>
-        <div class="table-wrap"><table>
-          <caption>Mốc công bố và các phép đo trên CamVid</caption>
-          <thead><tr><th scope="col">Mô hình</th><th scope="col">Ảnh huấn luyện</th><th scope="col">mIoU</th><th scope="col">GPU</th><th scope="col">FPS</th></tr></thead>
-          <tbody><!--A2_COMPARISON--><!--/A2_COMPARISON--></tbody>
-        </table></div>
-        <p>FPS được đo cho forward của mô hình với batch 1, FP32 và đầu vào 960×720. Tốc độ của video còn bao gồm đọc khung hình, tiền xử lý, tạo mặt nạ và mã hóa video nên được báo cáo riêng.</p>
-      </section>
-      <section class="detail-section" id="notebook">
-        <h2>Notebook tái lập thực nghiệm</h2>
-        <p>Notebook chứa đầy đủ mã tải CamVid, khảo sát dữ liệu, xây dựng PIDNet-S, huấn luyện và đánh giá. Các ô kết quả trình bày đường cong học, mIoU, macro-Dice, IoU theo lớp, confusion matrix theo pixel và ảnh dự đoán.</p>
+<section class="detail-section" id="paper">
+  <h2>Từ mạng hai nhánh đến PIDNet</h2>
+  <p>Một cột đèn trước mặt tiền tòa nhà có thể chỉ rộng vài pixel. Ngữ cảnh rộng giúp mạng nhận ra tòa nhà, nhưng khi kết hợp đặc trưng, tín hiệu từ cả mảng tường có thể lấn át chi tiết của thân cột. Khi đó mask tòa nhà phủ cả lên cột.</p>
+  <p>BiSeNet tách nhánh chi tiết và nhánh ngữ cảnh. DDRNet duy trì hai độ phân giải và trao đổi đặc trưng giữa hai nhánh ở nhiều tầng. Cả hai cách đều giảm chi phí tính toán, nhưng khi cộng đặc trưng, mạng vẫn có thể bỏ sót vật thể nhỏ.</p>
+  <p>Trong <a class="text-link" href="https://openaccess.thecvf.com/content/CVPR2023/html/Xu_PIDNet_A_Real-Time_Semantic_Segmentation_Network_Inspired_by_PID_Controllers_CVPR_2023_paper.html"><cite>PIDNet: A Real-Time Semantic Segmentation Network Inspired by PID Controllers</cite></a> (CVPR 2023, tr. 19529–19539), Jiacong Xu, Zixiang Xiong và Shankar P. Bhattacharyya liên hệ lỗi này với hiện tượng overshoot của bộ điều khiển PI. Khi tín hiệu đầu vào đổi đột ngột, sai số tích lũy từ trước vẫn ảnh hưởng đến đầu ra. Thành phần D trong bộ điều khiển PID giúp hệ thống phản ứng với sự thay đổi đó.</p>
+  <p class="formula">u(t) = K<sub>P</sub> e(t) + K<sub>I</sub> ∫₀ᵗ e(τ) dτ + K<sub>D</sub> de(t)/dt</p>
+  <p>Trong bộ điều khiển PID, ba số hạng lần lượt phụ thuộc vào sai số hiện tại, sai số tích lũy và tốc độ thay đổi của sai số. PIDNet mượn ý tưởng phân chia vai trò này. Cả ba nhánh đều học đặc trưng từ ảnh.</p>
+  <p>Với ảnh, sự thay đổi diễn ra theo vị trí. Khi đi từ lòng đường lên vỉa hè, nhãn có thể giữ nguyên trên hàng trăm pixel rồi đổi trong vài pixel. PIDNet dùng phép tương tự này để phân chia nhiệm vụ cho ba nhánh học được.</p>
+  <figure class="a2-figure">
+    <img src="a2-media/pidnet/architecture.png" alt="Ba nhánh P, I, D từ đặc trưng chung đến đầu phân đoạn, với hai lần trao đổi qua Pag và một lần kết hợp cuối qua Bag." loading="lazy">
+    <figcaption>Kiến trúc PIDNet, Hình 4 của Xu và cộng sự (2023). S-Head phân loại pixel, B-Head dự đoán biên. Các đường nét đứt chỉ những phép tính dành cho huấn luyện.</figcaption>
+  </figure>
+  <p><strong>P (tỷ lệ)</strong> giữ bản đồ đặc trưng ở 1/8 kích thước mỗi chiều để định vị chi tiết. <strong>I (tích phân)</strong> giảm dần độ phân giải để tổng hợp ngữ cảnh trên vùng rộng. <strong>D (vi phân)</strong> học vị trí chuyển lớp để điều chỉnh cách kết hợp P và I. Nhánh D vẫn hoạt động khi inference dù mạng đã bỏ đầu dự đoán biên phụ.</p>
+</section>
 
-        <div class="hero-actions">
-          <a class="button" href="https://colab.research.google.com/github/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A2.ipynb">Chạy trên Colab</a>
-          <a class="text-link" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A2.ipynb">Notebook trên GitHub <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
-      <section class="detail-section" id="files">
-        <h2>Báo cáo và video minh họa</h2>
-        <div class="hero-actions">
-          <a class="button" href="reports/assignment2.pdf">Báo cáo A2 (PDF)</a>
-          <a class="text-link" href="a2-media/demo.mp4">Video minh họa <span aria-hidden="true">↗</span></a>
-        </div>
-        <video class="a2-video" controls preload="metadata" aria-label="Inference PIDNet-S trên video gốc CamVid 0005VD" src="a2-media/demo.mp4"></video>
-        <p class="figure-note">Video CamVid 0005VD gồm 869 frame ở 29,97 FPS. Bên trái là ảnh gốc, bên phải là dự đoán của PIDNet-S đủ loss (seed 42) phủ lên ảnh. Trên RTX 5090, thời gian trung bình từ khi nhận ảnh đến khi có mask là 5,67 ms. Khi tính cả đọc và ghi video, tốc độ xử lý đạt 63,77 FPS.</p>
-      </section>
-    </div>
-  </div>
-</main>
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <a class="footer-brand" href="index.html">CO5085<span>.</span></a>
-    <p>Huỳnh Thành Đạt · 2570161 · Học kỳ 261</p>
-    <a href="#main">Lên đầu trang ↑</a>
-  </div>
-</footer>
-</body>
-</html>
+<section class="detail-section" id="fusion">
+  <h2>Cách PIDNet kết hợp chi tiết và ngữ cảnh</h2>
+  <h3>Pag chọn ngữ cảnh theo độ tương đồng</h3>
+  <p>Tại hai tầng trung gian, Pag đưa thông tin từ I vào P. Sau khi căn chỉnh kích thước, mỗi vị trí có hai vector đặc trưng <var>p</var> và <var>i</var>. Mạng chiếu hai vector vào cùng một không gian, lấy tích vô hướng rồi dùng hàm sigmoid σ để tính trọng số α.</p>
+  <p class="formula">α = σ(⟨f<sub>p</sub>(p), f<sub>i</sub>(i)⟩)<br>y<sub>Pag</sub> = (1 − α)p + αi</p>
+  <figure class="a2-figure">
+    <img src="a2-media/pidnet/pag.png" alt="Pag tính độ tương đồng trên hai phép chiếu rồi dùng trọng số thu được để trộn đặc trưng gốc." loading="lazy">
+    <figcaption>Pag theo Hình 5 của Xu và cộng sự (2023). Khi α nhỏ, đầu ra giữ phần lớn đặc trưng chi tiết tại vị trí đó.</figcaption>
+  </figure>
+  <h3>PAPPM tổng hợp ngữ cảnh ở nhiều tỷ lệ</h3>
+  <p>Nhánh I dùng average pooling với các cửa sổ 5 × 5, 9 × 9, 17 × 17 và trên toàn bộ feature map. Sau khi đưa về cùng kích thước, mỗi kết quả được cộng với đặc trưng gốc. Bốn mức có thể xử lý song song bằng grouped convolution. Trong DAPPM, mỗi mức phải chờ kết quả ở mức trước.</p>
+  <h3>Bag và Light-Bag dùng đặc trưng biên</h3>
+  <p>Ở tầng cuối, nhánh D cung cấp hệ số β = σ(d) thay đổi theo từng vị trí và từng kênh. Với ⊙ là phép nhân theo phần tử, Bag dùng một tích chập 3×3 sau khi trộn hai nhánh.</p>
+  <p class="formula">y<sub>Bag</sub> = g(β ⊙ p + (1 − β) ⊙ i)</p>
+  <p>Để giảm chi phí tính toán, PIDNet-S dùng Light-Bag với hai phép biến đổi gồm tích chập 1×1 và BatchNorm. Mỗi nhánh giữ kết nối trực tiếp. Hệ số β điều chỉnh lượng thông tin trao đổi giữa chúng.</p>
+  <p class="formula">y<sub>Light-Bag</sub> = g<sub>p</sub>(p + (1 − β) ⊙ i) + g<sub>i</sub>(i + β ⊙ p)</p>
+  <figure class="a2-figure">
+    <img src="a2-media/pidnet/bag.png" alt="So sánh đường truyền đặc trưng trong Bag và Light-Bag khi hệ số biên gần 0 hoặc gần 1." loading="lazy">
+    <figcaption>Bag bên trái và Light-Bag bên phải, Hình 7 của Xu và cộng sự (2023). Khi β gần 1, Light-Bag đưa chi tiết từ P vào cả hai phép biến đổi.</figcaption>
+  </figure>
+</section>
+
+<section class="detail-section" id="loss">
+  <h2>Phát hiện biên và phân loại pixel tại biên</h2>
+  <p>Mạng có thể phát hiện đúng đường viền của cột nhưng vẫn gán pixel trên cột vào lớp tòa nhà. PIDNet tách sai số phát hiện biên khỏi sai số phân loại tại biên trong hàm mục tiêu.</p>
+  <p class="formula">L = 0,4ℓ<sub>0</sub> + 20ℓ<sub>1</sub> + ℓ<sub>2</sub> + ℓ<sub>3</sub></p>
+  <p>Hai thành phần ℓ<sub>0</sub> và ℓ<sub>2</sub> đo lỗi phân loại sau Pag thứ nhất và ở đầu ra chính. Thành phần ℓ<sub>1</sub> dùng weighted binary cross-entropy để cân bằng số pixel biên và ngoài biên. Thành phần ℓ<sub>3</sub> (BAS-Loss) tính thêm lỗi phân loại của đầu ra chính tại các pixel có xác suất biên dự đoán vượt 0,8.</p>
+  <p>Nếu đầu biên bỏ sót thân cột, BAS-Loss không bổ sung tín hiệu ở vị trí đó. Ngưỡng 0,8 chỉ dùng để chọn pixel khi huấn luyện. Light-Bag vẫn dùng hệ số β liên tục trên toàn ảnh.</p>
+</section>
+
+<section class="detail-section" id="evidence">
+  <h2>Kết quả công bố và mục tiêu của A2</h2>
+  <div class="table-wrap"><table>
+    <caption>Kết quả của Xu và cộng sự (2023), Bảng 5–7. Tốc độ đo trên RTX 3090 với từng ảnh riêng lẻ.</caption>
+    <thead><tr><th scope="col">Tập đánh giá</th><th scope="col">Mô hình</th><th scope="col">mIoU</th><th scope="col">FPS</th></tr></thead>
+    <tbody>
+      <tr><td>Cityscapes, test</td><td>PIDNet-S</td><td>78,6%</td><td>93,2</td></tr>
+      <tr><td>Cityscapes, test</td><td>PIDNet-M</td><td>80,1%</td><td>39,8</td></tr>
+      <tr><td>Cityscapes, test</td><td>PIDNet-L</td><td>80,6%</td><td>31,1</td></tr>
+      <tr><td>CamVid, test</td><td>DDRNet-23-S</td><td>78,6%</td><td>182,4</td></tr>
+      <tr><td>CamVid, test</td><td>PIDNet-S</td><td>80,1%</td><td>153,7</td></tr>
+      <tr><td>CamVid, test</td><td>DDRNet-23</td><td>80,6%</td><td>116,8</td></tr>
+      <tr><td>CamVid, test</td><td>PIDNet-S-Wider</td><td>82,0%</td><td>85,6</td></tr>
+      <tr><td>PASCAL Context, validation (59 lớp)</td><td>PIDNet-L</td><td>51,9%</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p>Trên CamVid, PIDNet-S cao hơn DDRNet-23-S 1,5 điểm phần trăm mIoU và cần thêm khoảng 1 ms mỗi ảnh. So với DDRNet-23, PIDNet-S thấp hơn 0,5 điểm phần trăm nhưng xử lý thêm 36,9 khung hình mỗi giây. Các mô hình trên CamVid dùng trọng số pretrained trên Cityscapes. Riêng PASCAL Context dùng nhiều tỷ lệ ảnh và ảnh lật khi inference.</p>
+  <p>Trong Bảng 4 của bài báo, mIoU của PIDNet-L tăng từ 78,8% lên 79,9% khi thêm giám sát biên, đạt 80,5% khi thêm BAS-Loss rồi đạt 80,9% khi ưu tiên các pixel khó bằng OHEM. OHEM chọn những pixel có xác suất thấp cho lớp đúng. Nhiều pixel trong số đó cũng nằm sát biên.</p>
+  <p><strong>Khi PIDNet-S đã dùng OHEM và đã học phát hiện biên, BAS-Loss còn cải thiện mIoU bao nhiêu?</strong> Thực nghiệm trên CamVid giữ cả hai cơ chế này và chỉ thay đổi thành phần ℓ<sub>3</sub>.</p>
+</section>
+
+<section class="detail-section" id="notebook">
+  <h2>Thiết lập thực nghiệm trên CamVid</h2>
+  <p>Hai cấu hình dùng chung kiến trúc PIDNet-S. <strong>FULL</strong> dùng cả bốn thành phần của hàm mục tiêu. <strong>NO_BAS</strong> đặt ℓ<sub>3</sub> bằng 0. Mỗi cấu hình chạy lần lượt với ba seed 42, 43 và 44 để có thể đối chiếu theo từng cặp.</p>
+  <p><a class="text-link" href="https://colab.research.google.com/github/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A2.ipynb">Mở trên Colab</a> · <a class="text-link" href="https://github.com/dathuynh1108/CO5085-deep-learning/blob/main/notebooks/A2.ipynb">Notebook trên GitHub</a></p>
+  <!--CELLS 1-2-->
+</section>
+
+<section class="detail-section" id="data">
+  <h2>Kiểm tra ảnh, mask và phân bố lớp</h2>
+  <p>Bộ ảnh <a class="text-link" href="https://mi.eng.cam.ac.uk/research/projects/VideoRec/CamVid/">CamVid</a> gồm 701 khung hình đường phố ở độ phân giải 960×720. Cách chia tập trong <a class="text-link" href="https://www.kaggle.com/datasets/carlolepelaars/camvid">bản lưu công khai</a> khác với <a class="text-link" href="https://github.com/XuJiacong/PIDNet/tree/4c158cf24ce432f0a8cb43364fae38d93cee0dc3/data/list/camvid">danh sách của nhóm PIDNet</a>. Ghép ảnh với mask theo tên trong danh sách của PIDNet cho kết quả 367 ảnh train, 101 ảnh validation và 233 ảnh test.</p>
+  <!--CELLS 3-5-->
+  <p>Mỗi màu RGB trên mask biểu diễn một lớp. Trong bảng màu 32 lớp, 11 lớp được ánh xạ sang chỉ số đầu ra của PIDNet-S. Các màu còn lại nhận nhãn bỏ qua 255. Tập test có 175 pixel thuộc 55 màu ngoài bảng màu gốc. Các pixel này cũng nhận mã 255.</p>
+  <!--CELLS 6-6-->
+  <p>Trên tập train, lớp mặt đường chiếm 33,23% số pixel hợp lệ. Người đi xe đạp xuất hiện trong 187 trên 367 ảnh nhưng chỉ chiếm 0,31% số pixel. Hai biểu đồ đầu phân biệt mức độ phổ biến của một lớp theo diện tích và theo số ảnh. Khi tính mIoU, mỗi lớp có trọng số bằng nhau.</p>
+  <!--CELLS 7-7-->
+</section>
+
+<section class="detail-section" id="augment">
+  <h2>Chuẩn hóa ảnh và biến đổi đồng bộ nhãn</h2>
+  <p>Ảnh RGB được chuẩn hóa theo thống kê ImageNet dùng cho mô hình pretrained. Biểu đồ phân bố ba kênh ở trên cho thấy cách phép chuẩn hóa thay đổi thang giá trị của cùng một ảnh.</p>
+  <p>Từ mask gốc, thuật toán Canny tìm biên rồi phép giãn với cửa sổ 4×4 làm dày đường biên. Khi huấn luyện, ảnh, nhãn lớp và nhãn biên cùng trải qua phép đổi tỷ lệ từ 0,5 đến 2, cắt vùng 960×720 và lật ngang ngẫu nhiên. Ảnh RGB dùng nội suy bilinear. Hai mask dùng nearest-neighbor để giữ nguyên mã nhãn. Hai tập validation và test giữ kích thước gốc.</p>
+  <!--CELLS 8-9-->
+</section>
+
+<section class="detail-section" id="method">
+  <h2>Kiến trúc PIDNet-S và hai cấu hình loss</h2>
+  <p>Với ảnh 960×720, nhánh P và D giữ lưới đặc trưng 120×90. Nhánh I tiếp tục giảm độ phân giải. Các residual block, PAPPM, Pag và Light-Bag dưới đây dựa trên <a class="text-link" href="https://github.com/XuJiacong/PIDNet/tree/4c158cf24ce432f0a8cb43364fae38d93cee0dc3/models">mã nguồn của tác giả</a>.</p>
+  <!--CELLS 10-14-->
+  <p>Hai cấu hình cùng khởi tạo từ trọng số PIDNet-S đã học trên Cityscapes. Các lớp phân loại được khởi tạo lại vì số lớp giảm từ 19 xuống 11. Toàn bộ tham số được fine-tuning. Bộ trọng số CamVid do tác giả phát hành chỉ dùng để đánh giá đối chiếu sau huấn luyện.</p>
+  <!--CELLS 15-16-->
+  <p>OHEM sắp xếp các pixel hợp lệ theo xác suất mô hình gán cho lớp đúng. Ngưỡng ban đầu là 0,9 và được điều chỉnh theo tham số <code>min_kept=131072</code>. Cả hai cấu hình dùng OHEM cho đầu ra chính. FULL áp dụng thêm OHEM trên các pixel mà đầu biên dự đoán xác suất lớn hơn 0,8.</p>
+  <!--CELLS 17-18-->
+</section>
+
+<section class="detail-section" id="training">
+  <h2>Huấn luyện và chọn trọng số theo mIoU</h2>
+  <p>Confusion matrix cộng dồn số pixel hợp lệ trên toàn bộ tập validation. Với từng lớp, TP là số pixel dự đoán đúng lớp đó, FP là số pixel gán nhầm vào lớp và FN là số pixel thuộc lớp bị bỏ sót.</p>
+  <p class="formula">IoU = TP / (TP + FP + FN)<br>Dice = 2TP / (2TP + FP + FN)</p>
+  <p>mIoU và macro-Dice lần lượt là trung bình của hai chỉ số trên 11 lớp. Sau mỗi epoch, mô hình được đánh giá trên 101 ảnh validation. Nếu nhiều epoch cùng đạt mIoU cao nhất, quy trình giữ trọng số ở epoch sớm nhất.</p>
+  <!--CELLS 19-19-->
+  <p>Mỗi lượt huấn luyện chạy 200 epoch ở độ chính xác FP32 với SGD, momentum 0,9, weight decay 0,0005 và batch size 12. Learning rate tại epoch <var>e</var> là 0,001 × (1 − e/200)<sup>0,9</sup>, với <var>e</var> bắt đầu từ 0. Mỗi epoch dùng đủ 367 ảnh, kể cả batch cuối có 7 ảnh.</p>
+  <!--CELLS 20-20-->
+</section>
+
+<section class="detail-section" id="results">
+  <h2>Kết quả test và sai số theo lớp</h2>
+  <p>Sáu checkpoint được đánh giá trên cùng 233 ảnh test ở độ phân giải gốc. Chênh lệch mIoU được tính bằng cách lấy kết quả FULL trừ NO_BAS ở cùng seed.</p>
+  <!--CELLS 21-21-->
+  <div class="table-wrap a2-results-table"><table>
+    <caption>Kết quả test và thời gian huấn luyện, trung bình ± độ lệch chuẩn mẫu qua ba seed</caption>
+    <thead><tr><th scope="col">Biến thể</th><th scope="col">mIoU</th><th scope="col">Macro-Dice</th><th scope="col">Thời gian huấn luyện</th></tr></thead>
+    <tbody><!--A2_RESULTS--><!--/A2_RESULTS--></tbody>
+  </table></div>
+  <p><!--A2_FINDING--><!--/A2_FINDING--></p>
+  <p>FULL có thêm BAS-Loss nên không thể so sánh trực tiếp giá trị loss của hai cấu hình. Vì vậy, thí nghiệm dùng mIoU trên validation để theo dõi hai mô hình qua từng epoch. Các đường cong, confusion matrix và ảnh dự đoán dùng seed 42. Biểu đồ IoU theo lớp lấy trung bình của cả ba seed.</p>
+  <!--CELLS 22-22-->
+  <p>IoU trung bình tăng ở 5 trong 11 lớp. Lớp cột tăng nhiều nhất, 2,17 điểm phần trăm, đóng góp khoảng 0,20 điểm vào mức tăng chung 0,47 điểm. Tuy vậy, ở seed 42, FULL vẫn gán 20,40% pixel cột vào lớp tòa nhà. Ở hàng ảnh cuối, một số cột nhỏ bên phải xe bị đứt đoạn trên nền tòa nhà.</p>
+  <p>Với biển báo, chênh lệch IoU lần lượt là +1,03, +4,79 và −2,59 điểm phần trăm. Ba seed cho thấy mức dao động giữa các lượt chạy trên cùng cách chia dữ liệu. Để xác định phần cải thiện ngay sát đường viền, cần đo riêng IoU trong một dải quanh biên thật và ở vùng bên trong vật thể.</p>
+  <h3>So sánh với kết quả công bố trên CamVid</h3>
+  <p>Checkpoint do tác giả phát hành đạt 80,10% mIoU khi đánh giá lại trên 233 ảnh. Tác giả gộp 367 ảnh train và 101 ảnh validation để cập nhật trọng số trên 468 ảnh. A2 giữ riêng 101 ảnh validation để chọn checkpoint. Do đó, không thể quy toàn bộ chênh lệch 1,08 điểm mIoU cho BAS-Loss.</p>
+  <!--CELLS 23-23-->
+  <p>Phép đo tốc độ chỉ tính forward pass với một ảnh 960×720 ở FP32 và tắt các đầu ra phụ. Sau 20 lượt khởi động, mỗi mô hình được đo năm lần, mỗi lần 200 lượt. Hai GPU và quy trình đo khác nhau nên chênh lệch FPS giữa bài báo và A2 không thể hiện riêng hiệu quả của kiến trúc.</p>
+  <!--CELLS 24-24-->
+  <div class="table-wrap"><table>
+    <caption>Mốc công bố và các phép đo trên CamVid</caption>
+    <thead><tr><th scope="col">Mô hình</th><th scope="col">Ảnh train</th><th scope="col">mIoU</th><th scope="col">GPU</th><th scope="col">FPS</th></tr></thead>
+    <tbody><!--A2_COMPARISON--><!--/A2_COMPARISON--></tbody>
+  </table></div>
+</section>
+
+<section class="detail-section" id="demo">
+  <h2>Phân đoạn video CamVid 0005VD</h2>
+  <p>Mô hình FULL ở seed 42 xử lý 869 khung hình của đoạn phim 0005VD. Mỗi khung hình được chuyển từ BGR sang RGB, chuẩn hóa rồi đưa qua PIDNet-S. Lớp có điểm cao nhất ở mỗi pixel quyết định màu phủ lên ảnh.</p>
+  <!--CELLS 25-27-->
+  <video class="a2-video" controls preload="metadata" aria-label="Khung hình gốc bên trái và lớp phủ phân đoạn từ PIDNet-S bên phải" src="a2-media/demo.mp4"></video>
+  <p>Video giữ tốc độ phát gốc 29,97 khung hình mỗi giây. Bên trái là ảnh gốc, bên phải là kết quả phân đoạn. Thời gian trung bình từ ảnh đầu vào đến mask là 5,675 ms trên RTX 5090. Khi tính cả đọc khung hình, tạo lớp phủ và mã hóa video, tốc độ xử lý đạt 63,77 khung hình mỗi giây.</p>
+  <!--CELLS 28-28-->
+</section>

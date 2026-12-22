@@ -1,4 +1,11 @@
 (() => {
+  function openLinkedCell() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.classList.contains('code-cell')) target.open = true;
+  }
+  openLinkedCell();
+  window.addEventListener('hashchange', openLinkedCell);
+
   const nav = document.querySelector('#site-nav');
   const toggle = document.querySelector('.menu-toggle');
   if (!nav || !toggle) return;

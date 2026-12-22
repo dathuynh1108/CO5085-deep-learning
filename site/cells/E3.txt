@@ -1,0 +1,24 @@
+Thư viện cần dùng
+Thiết bị và cấu hình
+Năm nhãn đầu tiên của Fashion-MNIST
+Chia tập và tính mean, std
+Thống kê pixel sau chuẩn hóa
+Phân bố lớp trên tập train và validation
+Ảnh mẫu của 10 lớp
+Biểu diễn ảnh thành chuỗi
+Hai baseline MLP và CNN
+LSTM và GRU
+Số tham số của sáu cấu hình
+DataLoader và vòng lặp train
+Chọn checkpoint theo validation
+Thiết lập cho từng mô hình
+Huấn luyện sáu cấu hình
+Loss và accuracy qua 30 epoch
+Đọc checkpoint đã chọn
+Đảo thứ tự token và đo gradient
+Accuracy khi đổi thứ tự và độ lớn gradient
+Đánh giá trên tập test
+Kết quả trung bình qua ba seed
+Accuracy và chi phí theo mô hình
+Confusion matrix
+Ảnh dự đoán sai của từng mô hình

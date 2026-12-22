@@ -1,0 +1,22 @@
+Thư viện cần dùng
+Import và chọn thiết bị
+Cấu hình thí nghiệm
+DataLoader
+Năm nhãn đầu tiên của Fashion-MNIST
+Chia tập và chuẩn hóa
+Phân bố lớp, giá trị pixel và ảnh mẫu
+Tạo token theo hàng, patch hoặc CNN-stem
+Tính attention cho từng head
+Transformer encoder và lớp phân loại
+Số token, số tham số và chi phí attention
+Train và validation trong một epoch
+Chọn checkpoint theo validation
+Huấn luyện sáu cấu hình
+Loss và accuracy qua 30 epoch
+Hàm đánh giá trên tập test
+Accuracy và macro-F1 theo seed
+Kết quả theo cách tạo token và cách tính MSA
+So sánh accuracy giữa các cấu hình
+Confusion matrix
+Ảnh dự đoán sai của từng cấu hình
+Chênh lệch giữa hai cách tính MSA

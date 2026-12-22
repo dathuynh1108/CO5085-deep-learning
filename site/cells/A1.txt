@@ -1,0 +1,18 @@
+Thư viện cần dùng
+Thiết bị và cấu hình
+Bảy cấu hình ResNet18 và Swin-T
+Các cột dữ liệu và năm ảnh đầu tiên
+Tìm các ảnh trùng pixel
+Loại ảnh trùng và chia tập
+Số ảnh theo lớp, kích thước và ảnh mẫu
+Random crop và horizontal flip
+Chuẩn hóa theo ImageNet
+Dataset cho từng tập ảnh
+Chọn các lớp cần cập nhật trọng số
+Seed và DataLoader
+Một epoch trên tập train
+Đánh giá trên validation
+Learning rate và checkpoint
+Huấn luyện bảy cấu hình
+Dự đoán sai có độ tin cậy cao
+Accuracy, chi phí, learning curves và các cặp lớp dễ nhầm

@@ -1,0 +1,42 @@
+<section class="detail-section" id="setup">
+<h2>Sáu cấu hình multi-head self-attention</h2>
+<p>Thí nghiệm ghép ba cách tạo token từ ảnh với hai phiên bản multi-head self-attention (MSA). Mỗi cặp gồm một phiên bản tự viết bằng các phép toán tensor và một phiên bản dùng MultiheadAttention của PyTorch. Cả sáu cấu hình đều huấn luyện từ đầu ở chế độ FP32.</p>
+<!--CELLS 1-4-->
+</section>
+<section class="detail-section" id="data">
+<h2>Phân bố lớp và cường độ điểm ảnh</h2>
+<p>E2 giữ cách chia phân tầng của E1. Mỗi lớp có 5.400 ảnh trong tập train và 600 ảnh trong tập validation. Trên thang từ 0 đến 1, giá trị pixel trên tập train có trung bình 0,285829 và độ lệch chuẩn 0,352922. Sau chuẩn hóa, trung bình gần bằng 0 và độ lệch chuẩn bằng 1.</p>
+<!--CELLS 5-7-->
+</section>
+<section class="detail-section" id="tokens">
+<h2>Ba cách chuyển ảnh thành chuỗi</h2>
+<p>Đọc theo hàng tạo 28 token, mỗi token chứa 28 điểm ảnh. Chia ảnh thành các patch 4 × 4 không chồng lấn tạo 49 token, mỗi token chứa 16 điểm ảnh. Với CNN-stem, hai lớp convolution tạo bản đồ đặc trưng 7 × 7. Mỗi vị trí trên bản đồ trở thành một token gồm 64 đặc trưng.</p>
+<!--CELLS 8-8-->
+</section>
+<section class="detail-section" id="method">
+<h2>Tính attention và ghép các head</h2>
+<p>Mỗi head có 16 chiều nên tích vô hướng giữa query và key được chia cho √16 = 4. Kết quả sau softmax là trọng số dùng để kết hợp các vector value. Kết quả từ bốn head được ghép thành vector 64 chiều. Phiên bản PyTorch nhận cùng trọng số khởi tạo với bản tự viết.</p>
+<p>Qua hai encoder block, số phần tử trong các ma trận attention trên mỗi ảnh tăng từ 6.272 lên 19.208 khi chuỗi dài từ 28 lên 49 token. Mức tăng 3,06 lần chỉ áp dụng cho số cặp token cần tính điểm.</p>
+<!--CELLS 9-11-->
+</section>
+<section class="detail-section" id="training">
+<h2>Huấn luyện và chọn checkpoint</h2>
+<p>Mỗi cấu hình chạy 30 epoch với ba seed 42, 43 và 44. Learning rate của AdamW giảm từ 0,0003 theo lịch cosine. Mỗi lần chạy giữ checkpoint có accuracy cao nhất trên tập validation. Nếu accuracy bằng nhau, ưu tiên checkpoint có loss thấp hơn.</p>
+<!--CELLS 12-14-->
+</section>
+<section class="detail-section" id="curves">
+<h2>Loss và accuracy trên train và validation</h2>
+<p>Đường liền biểu thị train, đường đứt biểu thị validation. Ở epoch cuối, validation loss trung bình của MSA tự viết là 0,3172 với CNN-stem và 0,3721 với patch. Hai cấu hình này có cùng độ dài chuỗi nhưng khác cách trích xuất đặc trưng.</p>
+<!--CELLS 15-15-->
+</section>
+<section class="detail-section" id="results">
+<h2>Ảnh hưởng của cách tạo token và cách cài đặt MSA</h2>
+<p>Với MSA tự viết, accuracy trung bình trên tập test đạt 86,02% khi dùng patch, 87,96% khi đọc theo hàng và 88,68% khi dùng CNN-stem. CNN-stem cao hơn cách chia patch 2,66 điểm phần trăm và có thêm 17.824 tham số.</p>
+<p>Khi so sánh hai phiên bản MSA ở cùng seed và cùng cách tạo token, chênh lệch trung bình lớn nhất là 0,11 điểm phần trăm với CNN-stem. Độ lệch chuẩn của chênh lệch là 0,28 điểm phần trăm nên ba lần chạy chưa đủ để kết luận phiên bản PyTorch tốt hơn.</p>
+<!--CELLS 16-19-->
+</section>
+<section class="detail-section" id="errors">
+<h2>Các lớp áo thường bị nhầm</h2>
+<p>Với CNN-stem và MSA tự viết ở seed 42, lớp Shirt có recall thấp nhất, đạt 68,3%. Hai lỗi phổ biến nhất là nhận 137 ảnh T-shirt/top thành Shirt và 108 ảnh Shirt thành Coat. Confusion matrix của từng cấu hình cho thấy các lỗi này theo từng cặp nhãn.</p>
+<!--CELLS 20-22-->
+</section>

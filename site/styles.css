@@ -26,3 +26,49 @@ h1,h2,h3{text-wrap:balance}
 @media(max-width:420px){.detail-hero h1{font-size:38px}}
 .a2-figure,.data-figure{margin:24px 0}.a2-figure img,.data-figure img,.a2-video{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}.a2-figure figcaption,.data-figure figcaption{font-size:13px;color:var(--muted);margin-top:10px}.a2-video{margin-top:24px}
 @media(max-width:600px){.a2-results-table th,.a2-results-table td{padding:9px 5px}.a2-results-table tbody th{min-width:0}.a2-results-table td{white-space:normal}.a2-results-table table{font-size:12px}}
+
+/* Notebook index and lesson navigation */
+.study-menu{background:#f0f0e9;border:1px solid var(--line);padding:28px 30px 13px}
+.study-menu h2{font-size:25px;margin-bottom:20px}
+.study-menu a{border-top:1px solid var(--line);display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:13px 0;font-weight:650;line-height:1.45}
+.study-menu small{display:block;margin-top:3px;color:var(--muted);font-size:12px;font-weight:450}
+.study-menu span,.detail-aside a span,.code-cell summary span{font:12px var(--mono);color:var(--rust)}
+.study-menu a:hover,.downloads a:hover{color:var(--rust)}
+.downloads{display:flex;flex-wrap:wrap;align-items:center;gap:13px 22px;padding:20px 0;border-bottom:1px solid var(--line)}
+.downloads strong{margin-right:auto}
+.downloads a{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:5px}
+.detail-hero{grid-template-columns:minmax(0,1.2fr) minmax(330px,.85fr);gap:42px}
+.detail-aside{max-height:calc(100vh - 145px);overflow:auto}
+.detail-aside a{display:flex;align-items:baseline;gap:10px;line-height:1.5}
+.detail-section{scroll-margin-top:12px}
+.detail-section p{overflow-wrap:anywhere;font-size:16px}
+.detail-section p .text-link{font-size:inherit;display:inline;text-decoration:underline;text-underline-offset:3px}
+.detail-section .formula{border-left:3px solid #95a98a;padding:10px 18px;background:#eeefe7;font:20px/1.65 Georgia,serif;color:var(--ink);overflow:auto}
+.detail-section pre,.detail-section code{font:13px/1.65 var(--mono)}
+.code-cell,.run-log{border:1px solid var(--line);border-radius:4px;margin:13px 0;background:#fff8}
+.code-cell summary,.run-log summary{cursor:pointer;padding:10px 16px;font-size:14px;font-weight:600}
+.code-cell summary span{margin:0 8px}
+.code-cell summary:hover,.run-log summary:hover{background:#e9eddf}
+.code-cell pre,.output{padding:16px 20px;margin:0;overflow:auto;max-height:30rem;tab-size:4}
+.code-cell pre{background:#20342c;color:#f7faf3}
+.output{background:#edeee7;max-height:20rem}
+.table-wrap.dataframe{background:#fff;max-height:27rem;border:1px solid var(--line);border-radius:4px}
+.dataframe tbody th{min-width:auto;color:var(--muted)}
+.dataframe th,.dataframe td{padding:9px 13px;white-space:nowrap}
+.dataframe thead{position:sticky;top:0}
+.dataframe tbody tr:hover{background:#f4f5f0}
+.data-figure a{cursor:zoom-in}
+@media(max-width:800px){
+  .detail-hero,.detail-layout{grid-template-columns:minmax(0,1fr)}
+  .detail-aside{max-height:none;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .detail-aside a{margin:0}
+  .detail-aside .mono{grid-column:1/-1}
+  .study-menu{padding:20px 18px 8px}
+  .downloads strong{flex-basis:100%}
+  .downloads{gap:12px}
+  .detail-meta{padding:19px}
+  .detail-meta .small-links{gap:9px 16px}
+  .detail-section p{font-size:15px}
+  .detail-section .formula{font-size:17px}
+  .hero-actions{gap:12px}
+}
