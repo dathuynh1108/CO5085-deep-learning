@@ -1,10 +1,27 @@
 \documentclass[12pt,a4paper]{report}
 \input{../course-report.tex}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,positioning}
 \input{architectures.tex}
 \CourseReportHeader{CO5085 · E1–E3}
-\newenvironment{tokencode}{\par\smallskip\begin{minipage}{\linewidth}\setstretch{1}\small}{\end{minipage}\par\smallskip}
+\usepackage{listings}
+\definecolor{pyInk}{HTML}{20303E}
+\definecolor{pyKeyword}{HTML}{6534A1}
+\definecolor{pyFunction}{HTML}{075A9D}
+\definecolor{pyString}{HTML}{A13720}
+\definecolor{pyComment}{HTML}{206443}
+\lstdefinestyle{python}{
+  language=Python,
+  basicstyle=\ttfamily\fontsize{10}{11.6}\selectfont\color{pyInk},
+  keywordstyle=\bfseries\color{pyKeyword},
+  morekeywords=[2]{forward,image_sequence,unfold,transpose,project,flatten,squeeze},
+  keywordstyle=[2]\color{pyFunction},
+  stringstyle=\color{pyString},
+  commentstyle=\color{pyComment},
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  frame=l,framerule=1pt,rulecolor=\color{pyComment!55},
+  xleftmargin=10pt,framesep=6pt,aboveskip=6pt,belowskip=6pt
+}
 \newcommand{\resultfigure}[3]{\IfFileExists{notebook-evidence/figures/#1.png}{\begin{figure}[htbp]\centering\includegraphics[width=#3\textwidth]{notebook-evidence/figures/#1.png}\caption{#2}\end{figure}}{}}
 \newcommand{\tablenote}{\par\smallskip{\small Hai cột Val và Test ghi accuracy trung bình trên ba seed. Dấu $\pm$ chỉ độ lệch chuẩn mẫu.}\par}
 \hypersetup{pdftitle={CO5085 - Bao cao E1-E3},pdfauthor={Huynh Thanh Dat - 2570161}}
@@ -158,21 +175,20 @@ Trong chín lượt huấn luyện, tổng thời gian train là 233 giây. Mỗ
 \section{Hiện thực attention}
 Với self-attention, mỗi token có thể kết hợp thông tin từ mọi token trong cùng ảnh. Đầu vào $X\in\R^{B\times N\times d}$ gồm $B$ ảnh, mỗi ảnh có $N$ token, mỗi token có $d$ chiều. Xét một ảnh và một head, ba phép chiếu tạo query $Q$, key $K$ và value $V$. Đầu ra $O$ của head được tính theo công thức \cite{attention}
 \begin{equation}
-Q=XW_Q,\quad K=XW_K,\quad V=XW_V,\qquad
+Q=XW_Q,\; K=XW_K,\; V=XW_V,\quad
 A=\operatorname{softmax}_{\text{hàng}}\left(\frac{QK^\top}{\sqrt{d_h}}\right),\quad O=AV.
 \end{equation}
 Phần tử $(i,j)$ của $QK^\top$ là tích vô hướng giữa query của token $i$ và key của token $j$. Nếu các thành phần độc lập, có trung bình 0 và phương sai 1, phương sai của tích vô hướng bằng số chiều $d_h$ của head. Chia cho $\sqrt{d_h}$ giúp hạn chế hiện tượng softmax bão hòa khi $d_h$ lớn. Sau softmax, mỗi hàng của $A$ có tổng bằng 1. Token $i$ nhận tổng có trọng số $\sum_j A_{ij}V_j$.
 
-Trong bài này, $d=64$ và có bốn head nên $d_h=16$. Mỗi head dùng các phép chiếu riêng để tính attention. Kết quả các head được ghép lại rồi qua phép chiếu đầu ra để trở về số chiều ban đầu. Bias có trong mô hình nhưng được lược khỏi công thức để dễ đọc.
+Bản tự viết dùng một lớp Linear để tính đồng thời $Q,K,V$ rồi tách thành bốn head, mỗi head có $d_h=64/4=16$ chiều. Khi train, mô hình áp dụng dropout lên $A$ trước khi nhân với $V$. Đầu ra của bốn head được ghép lại rồi chiếu về 64 chiều (Hình~\ref{fig:e2-manual-msa}). Công thức trên lược bỏ bias.
 
-Bản tự viết dùng một lớp Linear để tính đồng thời $Q,K,V$ rồi tách bốn head. Mỗi head tính ma trận attention bằng phép nhân ma trận và softmax. Khi train, dropout được áp dụng lên các trọng số attention trước khi nhân với $V$ (Hình~\ref{fig:e2-manual-msa}).
-
-Bản đối chiếu dùng \code{nn.MultiheadAttention} của PyTorch. Với cùng tokenizer và seed, hai bản khởi đầu từ cùng bộ trọng số, kể cả các phép chiếu trong MSA. Trong quá trình train, mặt nạ dropout và cách GPU thực hiện phép tính có thể khác nhau nên các bước cập nhật sau đó vẫn có thể cho kết quả khác nhau.
+Với cùng tokenizer và seed, bản tự viết và \code{nn.MultiheadAttention} của PyTorch khởi đầu từ cùng bộ trọng số. Trong quá trình train, hai bản có thể dùng dropout mask khác nhau và thực hiện các phép tính trên GPU theo thứ tự khác nhau.
 
 \ExerciseTwoAttention
 
+\clearpage
 \section{Biểu diễn ảnh bằng token}
-Trong \code{ImageTokenizer.forward}, mỗi token biểu diễn một hàng, một patch hoặc một vị trí trên bản đồ đặc trưng (Hình~\ref{fig:e2-tokenizers}). Với hàng và patch, \code{self.project} là lớp Linear chiếu các pixel thành vector 64 chiều. Với CNN-stem, \code{self.project} là mạng tích chập tạo bản đồ đặc trưng $64\times7\times7$ trước khi tách 49 vị trí thành chuỗi.
+Trong \code{ImageTokenizer.forward}, \code{self.project} là lớp Linear khi đọc theo hàng hoặc patch. Với CNN-stem, hai lớp convolution tạo feature map $64\times7\times7$. Mỗi vị trí trên lưới $7\times7$ trở thành một token 64 chiều (Hình~\ref{fig:e2-tokenizers}).
 \begin{table}[htbp]\centering
 \begin{tabularx}{\textwidth}{@{}lrrX@{}}\toprule
 Cách chia & $N$ & Đầu vào/token & Phép tạo embedding\\\midrule
@@ -183,36 +199,41 @@ CNN-stem & 49 & 64 & Hai Conv $1\to32\to64$ với stride 2, BN và ReLU. Mỗi v
 \caption{Tokenization của E2 trên ảnh $1\times28\times28$.}
 \end{table}
 
-\begin{tokencode}
-\begin{verbatim}
+\begin{lstlisting}[style=python]
 def forward(self, images):
-    if self.kind == "cnn":
+    if self.kind == "cnn":  # (B, 1, 28, 28) => (B, 32, 14, 14) => (B, dim, 7, 7)
+        # (B, 1, 28, 28) => (B, dim, 7, 7) => (B, dim, 49) => (B, 49, dim)
         return self.project(images).flatten(2).transpose(1, 2)
+
     if self.kind == "rows":
+        # (B, 1, 28, 28) => (B, 28, 28)
         tokens = images.squeeze(1)
     else:
         patches = F.unfold(
-            images, kernel_size=self.patch_size, stride=self.patch_size,
-        )
-        tokens = patches.transpose(1, 2)
-    return self.project(tokens)
-\end{verbatim}
-\end{tokencode}
+            images,
+            kernel_size=self.patch_size,
+            stride=self.patch_size,
+        )  # (B, patch_size**2, n_patches) => (B, 16, 49)
+        tokens = patches.transpose(1, 2)  # (B, 49, 16)
+
+    return self.project(tokens)  # (B, 28, dim) or (B, 49, dim)
+\end{lstlisting}
 
 \ExerciseTwoTokenizers
 
-Với bước trượt 4, \code{F.unfold} xếp mỗi patch $4\times4$ thành một cột. Phép \code{transpose(1, 2)} đổi kích thước từ $(B,16,49)$ thành $(B,49,16)$ để lớp Linear xử lý từng patch.
+\Needspace{3\baselineskip}
+Với stride 4, \code{F.unfold} xếp mỗi patch $4\times4$ thành một cột. Phép \code{transpose(1, 2)} đổi kích thước từ $(B,16,49)$ thành $(B,49,16)$ để lớp Linear xử lý từng patch.
 
-Khi thiếu thông tin vị trí, hoán vị các token đầu vào sẽ hoán vị tương ứng đầu ra của self-attention. Mean pooling sau đó cho cùng một vector. Để mô hình phân biệt được các cách sắp xếp khác nhau, mỗi vị trí có một positional embedding học được và cộng vào token tại vị trí đó.
+Nếu chỉ dùng self-attention rồi mean pooling, việc hoán đổi vị trí hai token không làm thay đổi vector cuối. Vì vậy, mô hình cộng một positional embedding học được vào từng token trước khi đưa chuỗi qua hai encoder block.
 
-Sau bước tạo token, mỗi cấu hình dùng hai encoder block dạng pre-LN. Đầu ra đi qua LayerNorm, mean pooling và Linear $64\to10$ để phân loại. Mô hình không dùng CLS token. Mỗi block tính
+Hai block có cùng cấu trúc pre-LN nhưng không dùng chung trọng số. Với đầu vào $X$, mỗi block tính
 \begin{align}
 U &= X+\operatorname{Dropout}(\operatorname{MSA}(\operatorname{LN}(X))),\\
 Y &= U+\operatorname{FFN}(\operatorname{LN}(U)),
 \end{align}
 trong đó FFN gồm hai lớp Linear $64\to128\to64$ với GELU và dropout 0,1. LayerNorm ($\operatorname{LN}$) đứng trước MSA và FFN. Mỗi phép cộng residual giữ một đường truyền trực tiếp từ đầu vào đến đầu ra của nhánh. Do bài toán phân loại cho phép quan sát toàn bộ ảnh, attention không dùng causal mask.
 
-Hình~\ref{fig:e2-encoder} đặt encoder block trong mô hình phân loại hoàn chỉnh. Hai block có cùng cấu trúc nhưng không dùng chung trọng số. Mean pooling lấy trung bình theo chiều token để tạo một vector 64 chiều cho lớp phân loại cuối.
+Sau block thứ hai, LayerNorm và mean pooling tạo một vector 64 chiều từ $N$ token. Lớp Linear cuối dự đoán logits của 10 lớp (Hình~\ref{fig:e2-encoder}). Mô hình không dùng CLS token.
 
 \ExerciseTwoEncoder
 
@@ -255,21 +276,22 @@ Trong confusion matrix của MSA tự viết với CNN-stem ở seed 42, lớp S
 
 \chapter{E3 — LSTM/GRU trên chuỗi ảnh}
 \section{Biểu diễn ảnh và kiến trúc}
-Hàm \code{image_sequence} xếp $T=28$ hàng ($D=28$) từ trên xuống hoặc $T=49$ patch $4\times4$ ($D=16$) từ trái sang phải rồi xuống hàng. Ở mỗi bước, LSTM và GRU nhận trực tiếp $D$ pixel đã chuẩn hóa, không qua lớp Linear tạo embedding như ở E2.
+Hàm \code{image_sequence} đọc 28 hàng từ trên xuống hoặc 49 patch $4\times4$ từ trái sang phải rồi xuống hàng. Mỗi bước, LSTM và GRU nhận trực tiếp 28 hoặc 16 pixel đã chuẩn hóa.
 
-\begin{tokencode}
-\begin{verbatim}
+\begin{lstlisting}[style=python]
 def image_sequence(images, tokenizer):
+    """Return a batch of row or patch tokens as [batch, steps, features]."""
     if tokenizer == "rows":
-        return images[:, 0, :, :]
-    if tokenizer == "patches":
-        patches = F.unfold(images, kernel_size=4, stride=4)
-        return patches.transpose(1, 2)
-    raise ValueError(f"Unknown tokenizer: {tokenizer}")
-\end{verbatim}
-\end{tokencode}
+        return images[:, 0, :, :]  # (B, 1, 28, 28) => (B, 28, 28)
 
-Mỗi mạng có một tầng hồi quy một chiều, khởi tạo trạng thái bằng 0 (Hình~\ref{fig:e3-architecture}). Trạng thái ẩn cuối cùng đi qua dropout 0,1 rồi lớp Linear $128\to10$ để dự đoán nhãn.
+    if tokenizer == "patches":
+        patches = F.unfold(images, kernel_size=4, stride=4)  # (B, 16, 49)
+        return patches.transpose(1, 2)  # (B, 49, 16)
+
+    raise ValueError(f"Unknown tokenizer: {tokenizer}")
+\end{lstlisting}
+
+LSTM và GRU đều có một tầng, đọc chuỗi theo một chiều và khởi tạo trạng thái bằng 0. Trạng thái ẩn cuối cùng đi qua dropout 0,1 và lớp Linear $128\to10$ (Hình~\ref{fig:e3-architecture}).
 
 \begingroup
 \tikzset{exblock/.append style={font=\footnotesize}}

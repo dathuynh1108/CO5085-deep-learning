@@ -1,11 +1,19 @@
 \documentclass[10pt,aspectratio=169]{beamer}
 \input{theme.tex}
 \usepackage{listings}
+\definecolor{pyInk}{HTML}{20303E}
+\definecolor{pyKeyword}{HTML}{6534A1}
+\definecolor{pyFunction}{HTML}{075A9D}
+\definecolor{pyString}{HTML}{A13720}
+\definecolor{pyComment}{HTML}{206443}
 \lstdefinestyle{python}{
   language=Python,
-  basicstyle=\ttfamily\fontsize{8}{10}\selectfont\color{ink},
-  keywordstyle=\bfseries\color{rust},
-  stringstyle=\color{rust},
+  basicstyle=\ttfamily\fontsize{9}{10.1}\selectfont\color{pyInk},
+  keywordstyle=\bfseries\color{pyKeyword},
+  morekeywords=[2]{forward,image_sequence,unfold,transpose,project,flatten,squeeze},
+  keywordstyle=[2]\color{pyFunction},
+  stringstyle=\color{pyString},
+  commentstyle=\color{pyComment},
   columns=fullflexible,keepspaces=true,showstringspaces=false,
   aboveskip=0pt,belowskip=0pt
 }
@@ -108,40 +116,26 @@ CNN & 28 $\times$ 28 & 421.738 & 92,60 $\pm$ 0,10 & 0,97 \\
 
 \section{E2 · TẠO TOKEN TỪ ẢNH}
 \begin{frame}[fragile]{Ba cách tạo token 64 chiều cho self-attention}
-\small
-\begin{columns}[onlytextwidth,c]
-  \begin{column}{0.65\linewidth}
 \begin{lstlisting}[style=python]
 def forward(self, images):
-    if self.kind == "cnn":
+    if self.kind == "cnn":  # (B, 1, 28, 28) => (B, 32, 14, 14) => (B, dim, 7, 7)
+        # (B, 1, 28, 28) => (B, dim, 7, 7) => (B, dim, 49) => (B, 49, dim)
         return self.project(images).flatten(2).transpose(1, 2)
 
     if self.kind == "rows":
+        # (B, 1, 28, 28) => (B, 28, 28)
         tokens = images.squeeze(1)
     else:
         patches = F.unfold(
             images,
             kernel_size=self.patch_size,
             stride=self.patch_size,
-        )
-        tokens = patches.transpose(1, 2)
+        )  # (B, patch_size**2, n_patches) => (B, 16, 49)
+        tokens = patches.transpose(1, 2)  # (B, 49, 16)
 
-    return self.project(tokens)
+    return self.project(tokens)  # (B, 28, dim) or (B, 49, dim)
 \end{lstlisting}
-  \end{column}
-  \begin{column}{0.32\linewidth}
-    \point{CNN-stem}
-      {Mỗi vị trí trên lưới $7 \times 7$ có 64 đặc trưng.\\
-       $B \times 49 \times 64$}
-    \point{Theo hàng}
-      {Chiếu tuyến tính 28 pixel của mỗi hàng lên 64 chiều.\\
-       $B \times 28 \times 64$}
-    \point{Patch $4 \times 4$}
-      {Chiếu tuyến tính 16 pixel của mỗi patch lên 64 chiều.\\
-       $B \times 49 \times 64$}
-  \end{column}
-\end{columns}
-\vfill\source{E2.ipynb · \texttt{ImageTokenizer.forward} · Patch $4\times4$ \quad $B\times 1\times 28\times 28 \xrightarrow{\texttt{unfold}} B\times16\times49 \xrightarrow{\texttt{transpose}} B\times49\times16 \xrightarrow{\texttt{Linear}} B\times49\times64$}
+\vfill\source{E2.ipynb · \texttt{ImageTokenizer.forward} · Mỗi cột của \texttt{unfold} chứa 16 pixel. Lớp Linear chiếu từng patch lên 64 chiều.}
 \end{frame}
 
 \section{E2 · MULTI-HEAD SELF-ATTENTION}
@@ -210,32 +204,20 @@ CNN-stem & 88,68 $\pm$ 0,76 & 88,79 $\pm$ 0,51 & 89.770 \\
 
 \section{E3 · TẠO CHUỖI TỪ ẢNH}
 \begin{frame}[fragile]{LSTM và GRU đọc trực tiếp từng hàng hoặc từng patch}
-\small
-\begin{columns}[onlytextwidth,c]
-  \begin{column}{0.65\linewidth}
 \begin{lstlisting}[style=python]
 def image_sequence(images, tokenizer):
+    """Return a batch of row or patch tokens as [batch, steps, features]."""
     if tokenizer == "rows":
-        return images[:, 0, :, :]
+        return images[:, 0, :, :]  # (B, 1, 28, 28) => (B, 28, 28)
 
     if tokenizer == "patches":
-        patches = F.unfold(images, kernel_size=4, stride=4)
-        return patches.transpose(1, 2)
+        patches = F.unfold(images, kernel_size=4, stride=4)  # (B, 16, 49)
+        return patches.transpose(1, 2)  # (B, 49, 16)
 
     raise ValueError(f"Unknown tokenizer: {tokenizer}")
 \end{lstlisting}
-  \end{column}
-  \begin{column}{0.32\linewidth}
-    \point{Theo hàng}
-      {28 bước từ trên xuống, mỗi bước đọc 28 pixel.\\
-       $B \times 28 \times 28$}
-    \point{Patch $4 \times 4$}
-      {49 bước trên lưới $7 \times 7$, mỗi bước đọc 16 pixel.\\
-       $B \times 49 \times 16$}
-  \end{column}
-\end{columns}
-\highlight{E2 chiếu mỗi hàng hoặc patch lên 64 chiều. E3 giữ nguyên 28 hoặc 16 giá trị mỗi bước.}
-\vfill\source{E3.ipynb · \texttt{image\_sequence} · Ba chiều của chuỗi lần lượt là số ảnh $B$, số bước và số giá trị mỗi bước.}
+\highlight{Mỗi hàng tạo một bước gồm 28 pixel. Mỗi patch $4\times4$ tạo một bước gồm 16 pixel. LSTM và GRU nhận trực tiếp các giá trị này sau chuẩn hóa.}
+\vfill\source{E3.ipynb · \texttt{image\_sequence} · Ba chiều của tensor lần lượt là số ảnh $B$, số bước và số giá trị ở mỗi bước.}
 \end{frame}
 
 \section{E3 · TRẠNG THÁI ẨN}
