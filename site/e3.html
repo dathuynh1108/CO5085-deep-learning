@@ -10,9 +10,10 @@
 </section>
 <section class="detail-section" id="method">
 <h2>Từ chuỗi điểm ảnh đến nhãn dự đoán</h2>
-<p>Đọc từ trên xuống tạo chuỗi 28 hàng, mỗi bước nhận 28 điểm ảnh. Đọc từng patch từ trái sang phải rồi xuống hàng tạo chuỗi 49 bước, mỗi bước nhận 16 điểm ảnh. Khi đổi cách đọc, cả độ dài chuỗi và số đầu vào mỗi bước đều thay đổi.</p>
+<p>LSTM và GRU nhận trực tiếp giá trị pixel đã chuẩn hóa. Khi đọc từ hàng trên cùng xuống hàng cuối, mỗi ảnh có 28 bước, mỗi bước gồm 28 pixel. Khi đọc các patch 4 × 4 từ trái sang phải rồi xuống hàng, mỗi ảnh có 49 bước, mỗi bước gồm 16 pixel.</p>
+<!--CELLS 8-8-->
 <p>LSTM và GRU đều dùng trạng thái ẩn 128 chiều ở bước cuối để phân loại. LSTM duy trì thêm cell state. GRU dùng reset gate và update gate, với 61.962 tham số khi đọc theo hàng, so với 82.186 tham số của LSTM.</p>
-<!--CELLS 8-11-->
+<!--CELLS 9-11-->
 </section>
 <section class="detail-section" id="training">
 <h2>Huấn luyện và chọn checkpoint</h2>

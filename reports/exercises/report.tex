@@ -4,6 +4,7 @@
 \usetikzlibrary{arrows.meta}
 \input{architectures.tex}
 \CourseReportHeader{CO5085 · E1–E3}
+\newenvironment{tokencode}{\par\smallskip\begin{minipage}{\linewidth}\setstretch{1}\small}{\end{minipage}\par\smallskip}
 \newcommand{\resultfigure}[3]{\IfFileExists{notebook-evidence/figures/#1.png}{\begin{figure}[htbp]\centering\includegraphics[width=#3\textwidth]{notebook-evidence/figures/#1.png}\caption{#2}\end{figure}}{}}
 \newcommand{\tablenote}{\par\smallskip{\small Hai cột Val và Test ghi accuracy trung bình trên ba seed. Dấu $\pm$ chỉ độ lệch chuẩn mẫu.}\par}
 \hypersetup{pdftitle={CO5085 - Bao cao E1-E3},pdfauthor={Huynh Thanh Dat - 2570161}}
@@ -171,7 +172,7 @@ Bản đối chiếu dùng \code{nn.MultiheadAttention} của PyTorch. Với cù
 \ExerciseTwoAttention
 
 \section{Biểu diễn ảnh bằng token}
-Tokenization là bước chuyển ảnh thành các vector để đưa vào attention. Ba cách dưới đây khác nhau ở phần ảnh mà mỗi token chứa và ở việc có học đặc trưng cục bộ trước attention hay không.
+Trong \code{ImageTokenizer.forward}, mỗi token biểu diễn một hàng, một patch hoặc một vị trí trên bản đồ đặc trưng (Hình~\ref{fig:e2-tokenizers}). Với hàng và patch, \code{self.project} là lớp Linear chiếu các pixel thành vector 64 chiều. Với CNN-stem, \code{self.project} là mạng tích chập tạo bản đồ đặc trưng $64\times7\times7$ trước khi tách 49 vị trí thành chuỗi.
 \begin{table}[htbp]\centering
 \begin{tabularx}{\textwidth}{@{}lrrX@{}}\toprule
 Cách chia & $N$ & Đầu vào/token & Phép tạo embedding\\\midrule
@@ -182,13 +183,25 @@ CNN-stem & 49 & 64 & Hai Conv $1\to32\to64$ với stride 2, BN và ReLU. Mỗi v
 \caption{Tokenization của E2 trên ảnh $1\times28\times28$.}
 \end{table}
 
-Hai cách đầu dùng Linear để chiếu trực tiếp các pixel của một hàng hoặc một patch thành vector 64 chiều. Các patch $4\times4$ không chồng lấp và được đọc từ trái sang phải, từ trên xuống dưới.
-
-CNN-stem xử lý ảnh bằng convolution trước, tạo feature map $64\times7\times7$. Mỗi vị trí trên feature map trở thành một token chứa đặc trưng cục bộ đã học. Stem cũng được train từ đầu, vì vậy cách này cần thêm tham số và phép tính.
-
-Hình~\ref{fig:e2-tokenizers} cho thấy ba cách chuyển cùng một ảnh thành chuỗi. Số chiều embedding đều là 64, trong khi số token phụ thuộc cách biểu diễn.
+\begin{tokencode}
+\begin{verbatim}
+def forward(self, images):
+    if self.kind == "cnn":
+        return self.project(images).flatten(2).transpose(1, 2)
+    if self.kind == "rows":
+        tokens = images.squeeze(1)
+    else:
+        patches = F.unfold(
+            images, kernel_size=self.patch_size, stride=self.patch_size,
+        )
+        tokens = patches.transpose(1, 2)
+    return self.project(tokens)
+\end{verbatim}
+\end{tokencode}
 
 \ExerciseTwoTokenizers
+
+Với bước trượt 4, \code{F.unfold} xếp mỗi patch $4\times4$ thành một cột. Phép \code{transpose(1, 2)} đổi kích thước từ $(B,16,49)$ thành $(B,49,16)$ để lớp Linear xử lý từng patch.
 
 Khi thiếu thông tin vị trí, hoán vị các token đầu vào sẽ hoán vị tương ứng đầu ra của self-attention. Mean pooling sau đó cho cùng một vector. Để mô hình phân biệt được các cách sắp xếp khác nhau, mỗi vị trí có một positional embedding học được và cộng vào token tại vị trí đó.
 
@@ -242,13 +255,26 @@ Trong confusion matrix của MSA tự viết với CNN-stem ở seed 42, lớp S
 
 \chapter{E3 — LSTM/GRU trên chuỗi ảnh}
 \section{Biểu diễn ảnh và kiến trúc}
-Khi đọc theo hàng từ trên xuống dưới, LSTM và GRU nhận chuỗi $T=28$ bước, mỗi bước gồm $D=28$ pixel. Khi đọc theo patch $4\times4$ từ trái sang phải rồi xuống hàng, chuỗi có $T=49$ bước và $D=16$ pixel mỗi bước. Cả hai cách đều đưa trực tiếp pixel đã chuẩn hóa vào mạng hồi quy.
+Hàm \code{image_sequence} xếp $T=28$ hàng ($D=28$) từ trên xuống hoặc $T=49$ patch $4\times4$ ($D=16$) từ trái sang phải rồi xuống hàng. Ở mỗi bước, LSTM và GRU nhận trực tiếp $D$ pixel đã chuẩn hóa, không qua lớp Linear tạo embedding như ở E2.
 
-Mỗi mạng có một tầng, đọc theo một chiều và khởi tạo mọi trạng thái bằng 0. Sau mỗi token, mạng cập nhật vector trạng thái ẩn (hidden state) có $H=128$ chiều. Trạng thái ẩn cuối cùng đi qua dropout 0,1 rồi lớp Linear $128\to10$ để dự đoán nhãn ảnh.
+\begin{tokencode}
+\begin{verbatim}
+def image_sequence(images, tokenizer):
+    if tokenizer == "rows":
+        return images[:, 0, :, :]
+    if tokenizer == "patches":
+        patches = F.unfold(images, kernel_size=4, stride=4)
+        return patches.transpose(1, 2)
+    raise ValueError(f"Unknown tokenizer: {tokenizer}")
+\end{verbatim}
+\end{tokencode}
 
-Các bước trong Hình~\ref{fig:e3-architecture} dùng chung trọng số. GRU truyền trạng thái ẩn sang bước kế tiếp. LSTM còn truyền thêm trạng thái bộ nhớ (cell state).
+Mỗi mạng có một tầng hồi quy một chiều, khởi tạo trạng thái bằng 0 (Hình~\ref{fig:e3-architecture}). Trạng thái ẩn cuối cùng đi qua dropout 0,1 rồi lớp Linear $128\to10$ để dự đoán nhãn.
 
+\begingroup
+\tikzset{exblock/.append style={font=\footnotesize}}
 \ExerciseThreeArchitecture
+\endgroup
 
 \section{Cơ chế cập nhật trạng thái của LSTM và GRU}
 Tại bước $t$, LSTM kết hợp token $x_t$ và trạng thái ẩn $h_{t-1}$ thành $a_t=W_xx_t+W_hh_{t-1}+b$. Bốn phần của $a_t$ xác định ba cổng và thông tin mới đưa vào bộ nhớ theo các phương trình \cite{pytorch-lstm}

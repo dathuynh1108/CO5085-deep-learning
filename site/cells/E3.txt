@@ -5,7 +5,7 @@ Chia tập và tính mean, std
 Thống kê pixel sau chuẩn hóa
 Phân bố lớp trên tập train và validation
 Ảnh mẫu của 10 lớp
-Biểu diễn ảnh thành chuỗi
+image_sequence — Tạo chuỗi theo hàng hoặc patch
 Hai baseline MLP và CNN
 LSTM và GRU
 Số tham số của sáu cấu hình

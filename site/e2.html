@@ -10,7 +10,8 @@
 </section>
 <section class="detail-section" id="tokens">
 <h2>Ba cách chuyển ảnh thành chuỗi</h2>
-<p>Đọc theo hàng tạo 28 token, mỗi token chứa 28 điểm ảnh. Chia ảnh thành các patch 4 × 4 không chồng lấn tạo 49 token, mỗi token chứa 16 điểm ảnh. Với CNN-stem, hai lớp convolution tạo bản đồ đặc trưng 7 × 7. Mỗi vị trí trên bản đồ trở thành một token gồm 64 đặc trưng.</p>
+<p>Mỗi hàng ảnh có 28 pixel. Nếu chia ảnh thành các patch 4 × 4 không chồng lấn, mỗi ảnh có 49 patch, mỗi patch gồm 16 pixel. Trong cả hai trường hợp, lớp Linear chuyển từng hàng hoặc patch thành một token 64 chiều.</p>
+<p>Với CNN-stem, hai lớp convolution tạo feature map gồm 64 kênh trên lưới 7 × 7. Mỗi vị trí trên lưới đã có đủ 64 giá trị. Hai phép <code>flatten</code> và <code>transpose</code> sắp xếp lại các giá trị này thành 49 token.</p>
 <!--CELLS 8-8-->
 </section>
 <section class="detail-section" id="method">

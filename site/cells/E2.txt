@@ -5,7 +5,7 @@ DataLoader
 Năm nhãn đầu tiên của Fashion-MNIST
 Chia tập và chuẩn hóa
 Phân bố lớp, giá trị pixel và ảnh mẫu
-Tạo token theo hàng, patch hoặc CNN-stem
+ImageTokenizer.forward — Tạo token theo hàng, patch hoặc CNN-stem
 Tính attention cho từng head
 Transformer encoder và lớp phân loại
 Số token, số tham số và chi phí attention
