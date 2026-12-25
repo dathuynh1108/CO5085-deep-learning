@@ -3,16 +3,14 @@
 **Học viên** Huỳnh Thành Đạt · 2570161
 **Học phần** CO5085 · Học kỳ 261
 
-AI được sử dụng trong quá trình tìm hiểu phương pháp, phát triển quy trình thực nghiệm và nội dung báo cáo, notebook. Phạm vi hỗ trợ gồm tra cứu API của PyTorch và torchvision, rà soát mã, chỉnh sửa tên biến và cách chia khối lệnh trong notebook, đối chiếu kết quả và trình bày công thức.
+AI hỗ trợ tìm hiểu phương pháp, xây dựng và thực hiện các thí nghiệm trong notebook, rà soát mã nguồn và kiểm tra kết quả. AI còn được dùng để biên tập báo cáo, soạn slide và xây dựng trang web học phần.
 
 | Phần | Nội dung có hỗ trợ |
 | --- | --- |
-| E1–E3 | Tìm hiểu API mô hình và tối ưu trong PyTorch; rà soát attention tự viết, biểu diễn ảnh thành chuỗi và cách diễn giải kết quả so sánh. |
-| A1 | Hỗ trợ chuẩn bị và chia tập Food-101, tra cứu API trọng số pretrained, thiết kế các cấu hình fine-tuning và phân tích kết quả ResNet18, Swin-T. |
-| A2 | Hỗ trợ tích hợp PIDNet-S từ mã nguồn của tác giả, thiết kế đối chứng BAS-Loss và chạy thử phần inference trên video CamVid. |
-| Trình bày | Hỗ trợ cú pháp LaTeX, kiểm tra công thức, biên tập báo cáo và notebook, soạn slide thuyết trình và xây dựng trang web cho từng bài. |
-
-AI cũng hỗ trợ thực thi notebook trên GPU và đối chiếu bảng, hình trong báo cáo và trên landing page với output của các lượt chạy. Báo cáo A2 dẫn riêng nguồn dữ liệu CamVid và kết quả công bố của PIDNet.
+| E1–E3 | Tra cứu API của PyTorch cho các mô hình và thuật toán tối ưu. Rà soát phần attention tự viết, cách biểu diễn ảnh thành chuỗi và cách diễn giải kết quả so sánh. |
+| A1 | Tra cứu API của torchvision để sử dụng trọng số pretrained và thiết lập các cấu hình fine-tuning cho ResNet18 và Swin-T trên Food-101. |
+| A2 | Kiểm tra sự khác biệt về cách chia tập train, validation và test giữa [CamVid trên Kaggle](https://www.kaggle.com/datasets/carlolepelaars/camvid) và [danh sách ảnh trên GitHub của nhóm tác giả PIDNet](https://github.com/XuJiacong/PIDNet/tree/4c158cf24ce432f0a8cb43364fae38d93cee0dc3/data/list/camvid). Đối chiếu mã PIDNet-S trong notebook với [mã nguồn do nhóm tác giả công bố](https://github.com/XuJiacong/PIDNet/tree/4c158cf24ce432f0a8cb43364fae38d93cee0dc3/models). |
+| Trình bày | Hỗ trợ chỉnh sửa công thức toán học bằng LaTeX trong báo cáo, notebook và slide. |
 
 ## Tài liệu đối chiếu
 
